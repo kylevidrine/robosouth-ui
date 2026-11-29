@@ -16,6 +16,8 @@ export { AdminConsole } from './AdminConsole';
 export { AdminUsersTable } from './AdminUsersTable';
 export type { AdminUserRow } from './AdminUsersTable';
 export { TablePager } from './TablePager';
+export { AddressAutocomplete } from './AddressAutocomplete';
+export type { AddressSuggestion, AddressParts } from './AddressAutocomplete';
 // List and detail pieces for CRM-style pages (customers, properties, jobs): tables, cards, forms, filters, selection.
 export { StatusBadge } from './StatusBadge';
 export type { StatusTone } from './StatusBadge';
