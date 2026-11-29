@@ -1,0 +1,7 @@
+// The shared Payments page (Stripe Connect and Square). Imported as '@robosouth/ui/payments'. Kept in its own folder, apart from the
+// frame entry, because it needs the Stripe packages (@stripe/connect-js and @stripe/react-connect-js), which an app that does
+// not take payments does not install.
+export { PaymentsPage } from './PaymentsPage';
+export type { PaymentsApi, PaymentsStatus, PaymentsSummary, PaymentProvider, PaymentMode } from './PaymentsPage';
+export { StripeConnectSection } from './StripeConnectSection';
+export { StripeConnectToggle } from './StripeConnectToggle';

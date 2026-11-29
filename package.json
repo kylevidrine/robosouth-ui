@@ -7,12 +7,23 @@
   "main": "src/index.ts",
   "exports": {
     ".": "./src/index.ts",
-    "./frame": "./src/frame/index.ts"
+    "./frame": "./src/frame/index.ts",
+    "./payments": "./src/payments/index.ts"
   },
   "files": [
     "src"
   ],
   "peerDependencies": {
-    "react": ">=18"
+    "react": ">=18",
+    "@stripe/connect-js": ">=3",
+    "@stripe/react-connect-js": ">=3"
+  },
+  "peerDependenciesMeta": {
+    "@stripe/connect-js": {
+      "optional": true
+    },
+    "@stripe/react-connect-js": {
+      "optional": true
+    }
   }
 }
