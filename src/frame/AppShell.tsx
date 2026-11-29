@@ -1,5 +1,5 @@
-// The whole app shell shared by every RoboSouth LA app so they cannot drift: left menu (starts collapsed to icons,
-// toggle widens it; phone shows the thin icon strip), logo mark + app name at the top left, the top bar with the
+// The whole app shell shared by every RoboSouth LA app so they cannot drift: left menu (starts expanded with icons + wording,
+// toggle collapses it to icons), logo mark + app name at the top left, the top bar with the
 // account menu (Themes, Settings, Sign Out), and one page area. ONE set of spacing and safe-area classes lives here.
 // Props: appName; logoMark (a ReactNode, normally <AppLogoMark src=... /> or <AppLogoMark icon=... />);
 //   items (NavItem[]), activePath, onNavigate(path); user {name, email, picture?}; onThemes, onSettings, onSignOut;
