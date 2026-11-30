@@ -38,6 +38,8 @@ interface EditorPageListProps {
   onEditSite: () => void;
   // Opens the site colors entry; the row is shown only when the site offers it.
   onEditColors?: () => void;
+  // Opens the media library; the Media library row is shown only when the site offers it.
+  onEditMedia?: () => void;
   onViewSite: () => void;
   // Saves an uploaded flyer on the site's server; the Upload flyer row is shown only when the site offers it.
   onUploadFlyer?: (flyer: FlyerUpload) => Promise<void>;
@@ -50,7 +52,7 @@ interface EditorPageListProps {
 }
 
 export function EditorPageList({
-  email, features, pages, error, pagePath, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage,
+  email, features, pages, error, pagePath, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage,
 }: EditorPageListProps) {
   const [newSlug, setNewSlug] = useState('');
   const [toDelete, setToDelete] = useState<string | null>(null);
@@ -102,6 +104,18 @@ export function EditorPageList({
           </div>
           <div className="flex gap-2 shrink-0">
             <Button size="sm" onClick={onEditColors}>Edit</Button>
+          </div>
+        </div>
+      )}
+
+      {onEditMedia && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+          <div className="min-w-0">
+            <p className="font-medium truncate">Media library</p>
+            <p className="text-xs text-muted-foreground">Upload pictures and see every picture on the site</p>
+          </div>
+          <div className="flex gap-2 shrink-0">
+            <Button size="sm" onClick={onEditMedia}>Edit</Button>
           </div>
         </div>
       )}
