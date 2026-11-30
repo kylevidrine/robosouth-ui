@@ -4,7 +4,8 @@
 // functions, the row has a View flyers button that opens FlyerList (every flyer, with delete).
 // Phone and desktop: one column of rows (EditorShell). Stock shadcn Card, Button, Input, AlertDialog, Dialog, Label and Sonner (Toaster).
 // Which parts show is decided by the `features` prop (the site's Site Features entry): Pages module (list, New page box, delete)
-// only when features.pages is true, Upload flyer row and View flyers only when features.flyers is true. Both false shows a notice.
+// only when features.pages is true, Upload flyer row and View flyers only when features.flyers is true, Site colors box only when features.colors is true,
+// Media library box only when features.media is true. All four false shows a notice.
 // Takes the site's functions as props; never fetches on its own and never names a site.
 import { useMemo, useState } from 'react';
 import { Search } from 'lucide-react';
@@ -24,8 +25,8 @@ import { FlyerList, type FlyerSummary } from './FlyerList';
 import { TablePager } from '../frame/TablePager';
 
 export type EditorPageSummary = { slug: string; updatedAt: string };
-// Which editor parts a site has turned on (a site with no entry passes both as false).
-export type SiteFeatures = { pages: boolean; flyers: boolean };
+// Which editor parts a site has turned on (a site with no entry passes all four as false).
+export type SiteFeatures = { pages: boolean; flyers: boolean; media: boolean; colors: boolean };
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 interface EditorPageListProps {
@@ -162,7 +163,7 @@ export function EditorPageList({
         </CardContent>
       </Card>
 
-      {onEditColors && (
+      {features.colors && onEditColors && (
         <Card>
           <CardHeader>
             <CardTitle>Site colors</CardTitle>
@@ -174,7 +175,7 @@ export function EditorPageList({
         </Card>
       )}
 
-      {onEditMedia && (
+      {features.media && onEditMedia && (
         <Card>
           <CardHeader>
             <CardTitle>Media library</CardTitle>
@@ -201,8 +202,8 @@ export function EditorPageList({
         </Card>
       )}
 
-      {!features.pages && !features.flyers && (
-        <p className="text-sm text-muted-foreground">Page editing and flyers are not turned on for this website yet.</p>
+      {!features.pages && !features.flyers && !features.media && !features.colors && (
+        <p className="text-sm text-muted-foreground">Page editing, flyers, pictures and colors are not turned on for this website yet.</p>
       )}
 
       <AlertDialog open={toDelete !== null} onOpenChange={(o) => { if (!o && !deleting) setToDelete(null); }}>
