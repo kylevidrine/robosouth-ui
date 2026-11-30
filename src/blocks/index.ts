@@ -9,3 +9,4 @@ export { ImagePicker, imageField } from './ImagePicker';
 export type { MediaImage, MediaLibrary } from './ImagePicker';
 export type { ContactFormProps, ContactFormSubmission, ContactFormSubmit } from './ContactForm';
 export type { EmbeddedFormProps } from './EmbeddedForm';
+export type { Album, AlbumsProps, LoadAlbums } from './Albums';

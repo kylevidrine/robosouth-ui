@@ -1,13 +1,13 @@
 // The blocks a website owner can drag onto a page in the visual editor (/edit), shared by every website built from
 // the website template: hero picture, text section with buttons and side picture, text section, picture, and the
-// site's own live sections (events calendar, flyers and photos) and contact form when the site has them, and a form
+// site's own live sections (events calendar, flyers and photos, albums in Albums.tsx) and contact form when the site has them, and a form
 // hosted elsewhere shown in a frame (EmbeddedForm.tsx). Phone and desktop: each
 // block's own responsive layout (stacked on phone, two columns on large screens). No shadcn components in the blocks;
 // picture fields use ImagePicker (stock shadcn Button, Input, Dialog).
 // Look: the website template's own look (font-header, brand-gold and the stone text shades), which every template
 // site defines in its index.css. This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, ContactForm, EmbeddedForm): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, ContactForm, EmbeddedForm): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the live sections. Never fetches on its own.
 import type { ComponentType, ReactNode } from 'react';
@@ -15,6 +15,7 @@ import type { Config } from '@puckeditor/core';
 import { imageField, type MediaLibrary } from './ImagePicker';
 import { createContactFormBlock, type ContactFormProps, type ContactFormSubmit } from './ContactForm';
 import { embeddedFormBlock, type EmbeddedFormProps } from './EmbeddedForm';
+import { createAlbumsBlock, type AlbumsProps, type LoadAlbums } from './Albums';
 
 export type SiteBlockProps = {
   // dimPicture and headingColor were added later: pages saved before them have no value, which means the original look.
@@ -30,6 +31,7 @@ export type SiteBlockProps = {
   Calendar: { title: string };
   WeekGuide: WeekGuideProps;
   Gallery: Record<string, never>;
+  Albums: AlbumsProps;
   ContactForm: ContactFormProps;
   EmbeddedForm: EmbeddedFormProps;
 };
@@ -51,6 +53,8 @@ export interface SiteBlocksOptions {
   Calendar?: ComponentType<{ title: string }>;
   WeekGuide?: ComponentType<WeekGuideProps>;
   Gallery?: ComponentType;
+  // Loads the site's albums (always live, never saved in the page); the Albums block is offered only when the site passes it.
+  loadAlbums?: LoadAlbums;
   // How the site sends a contact form message; the Contact form block is offered only when the site passes it.
   submitContact?: ContactFormSubmit;
 }
@@ -61,7 +65,7 @@ function EmptyHint({ isEditing, text }: { isEditing: boolean; text: string }) {
   return <div className="rounded-2xl border border-dashed border-stone-600 p-8 text-center text-stone-400">{text}</div>;
 }
 
-export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide, Gallery, submitContact }: SiteBlocksOptions): Config<SiteBlockProps> {
+export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide, Gallery, loadAlbums, submitContact }: SiteBlocksOptions): Config<SiteBlockProps> {
   const components: Partial<Config<SiteBlockProps>['components']> = {
     Hero: {
       label: 'Hero picture',
@@ -206,6 +210,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
     ),
   };
   if (Gallery) components.Gallery = { label: 'Flyers and photos', fields: {}, render: () => <Gallery /> };
+  if (loadAlbums) components.Albums = createAlbumsBlock(loadAlbums);
   if (submitContact) components.ContactForm = createContactFormBlock(submitContact);
 
   return {
