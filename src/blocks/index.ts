@@ -2,7 +2,7 @@
 // '@robosouth/ui/blocks'. Needs @puckeditor/core in the site. Each website passes its own link component, frame,
 // media library calls and live sections.
 export { createSiteBlocks } from './siteBlocks';
-export type { SiteBlockProps, SiteBlocksOptions } from './siteBlocks';
+export type { SiteBlockProps, SiteBlocksOptions, WeekGuideProps } from './siteBlocks';
 export { createSiteHeaderConfig, SITE_HEADER_SLUG } from './siteHeader';
 export type { MenuItem, FooterCredit, SiteHeaderProps, SiteHeaderRootProps, SiteHeaderOptions } from './siteHeader';
 export { ImagePicker, imageField } from './ImagePicker';

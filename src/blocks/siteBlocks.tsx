@@ -7,7 +7,7 @@
 // Look: the website template's own look (font-header, brand-gold and the stone text shades), which every template
 // site defines in its index.css. This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, Gallery, ContactForm, EmbeddedForm): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, ContactForm, EmbeddedForm): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the live sections. Never fetches on its own.
 import type { ComponentType, ReactNode } from 'react';
@@ -26,10 +26,16 @@ export type SiteBlockProps = {
   TextSection: { heading: string; paragraph1: string; paragraph2: string };
   Image: { imageUrl: string; alt: string };
   Calendar: { title: string };
+  WeekGuide: WeekGuideProps;
   Gallery: Record<string, never>;
   ContactForm: ContactFormProps;
   EmbeddedForm: EmbeddedFormProps;
 };
+
+// The site's live week-at-a-glance listing (this week's events, one box per day) with a notes box after the days.
+// The block holds only the wording; the site's own component fetches the events and lays them out.
+// notes is the notes box's formatted text (bold, lists, links), already turned into page content by the editor.
+export type WeekGuideProps = { title: string; notesHeading: string; notesHighlight: string; notes: ReactNode };
 
 export interface SiteBlocksOptions {
   // The site's link to one of its own pages (for example react-router's Link).
@@ -41,6 +47,7 @@ export interface SiteBlocksOptions {
   // The site's live sections; a block is offered only when the site passes it. The events calendar gets the block's
   // page title (empty = no title) and shows it above the calendar in the site's own heading style.
   Calendar?: ComponentType<{ title: string }>;
+  WeekGuide?: ComponentType<WeekGuideProps>;
   Gallery?: ComponentType;
   // How the site sends a contact form message; the Contact form block is offered only when the site passes it.
   submitContact?: ContactFormSubmit;
@@ -52,7 +59,7 @@ function EmptyHint({ isEditing, text }: { isEditing: boolean; text: string }) {
   return <div className="rounded-2xl border border-dashed border-stone-600 p-8 text-center text-stone-400">{text}</div>;
 }
 
-export function createSiteBlocks({ Link, EditorFrame, media, Calendar, Gallery, submitContact }: SiteBlocksOptions): Config<SiteBlockProps> {
+export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide, Gallery, submitContact }: SiteBlocksOptions): Config<SiteBlockProps> {
   const components: Partial<Config<SiteBlockProps>['components']> = {
     Hero: {
       label: 'Hero picture',
@@ -164,6 +171,20 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, Gallery, 
     fields: { title: { type: 'text', label: 'Title above the calendar (optional)' } },
     defaultProps: { title: '' },
     render: ({ title }) => <Calendar title={title} />,
+  };
+  if (WeekGuide) components.WeekGuide = {
+    label: 'Weekly events guide',
+    fields: {
+      title: { type: 'text', label: 'Title above the week (optional)' },
+      notesHeading: { type: 'text', label: 'Notes box heading' },
+      notesHighlight: { type: 'textarea', label: 'Notes box first line (highlighted)' },
+      // Links open in the same tab, like the site's own links.
+      notes: { type: 'richtext', label: 'Notes box text', options: { link: { HTMLAttributes: { target: null, rel: null } } } },
+    },
+    defaultProps: { title: '', notesHeading: '', notesHighlight: '', notes: '' },
+    render: ({ title, notesHeading, notesHighlight, notes }) => (
+      <WeekGuide title={title} notesHeading={notesHeading} notesHighlight={notesHighlight} notes={notes} />
+    ),
   };
   if (Gallery) components.Gallery = { label: 'Flyers and photos', fields: {}, render: () => <Gallery /> };
   if (submitContact) components.ContactForm = createContactFormBlock(submitContact);
