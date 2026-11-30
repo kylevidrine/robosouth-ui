@@ -1,5 +1,6 @@
 // The Payments page every app shares: a company chooses Stripe or Square (and test or live), connects its own account,
-// can disconnect and reconnect, and sees its recent payments. Phone: one column, full-width buttons. Desktop: a
+// can disconnect and reconnect, and sees its recent payments. A beta business is put straight on Stripe test mode by the
+// service and never sees the choice. Phone: one column, full-width buttons. Desktop: a
 // centered column. Stock shadcn Card, Badge, Button, Select, Label, Input, Alert and the shared TablePager. Needs
 // @stripe/connect-js and @stripe/react-connect-js in the app (see StripeConnectSection). The app gives it functions
 // that call its own server; this piece never fetches, never stores anything and never names an app.
@@ -29,8 +30,10 @@ export type PaymentsStatus = {
   provider?: PaymentProvider | null;
   mode?: PaymentMode;
   paused?: boolean;
-  stripe?: { hasAccount: boolean; detailsSubmitted: boolean; chargesEnabled: boolean };
+  stripe?: { hasAccount: boolean; detailsSubmitted: boolean; chargesEnabled: boolean; sharedTestAccount?: boolean };
   square?: { connected: boolean };
+  // A beta business: already on Stripe test mode, nothing to choose or change.
+  sharedTest?: boolean;
 };
 
 export type PaymentsSummary = {
@@ -161,6 +164,7 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
 
   const provider = status?.chosen ? status.provider ?? null : null;
   const hasAccount = Boolean(status?.stripe?.hasAccount || status?.square?.connected);
+  const sharedTest = Boolean(status?.sharedTest || status?.stripe?.sharedTestAccount);
 
   // Stripe's public key is only needed once Stripe is the chosen service and is not switched off.
   useEffect(() => {
@@ -192,7 +196,7 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
       {error && <p className="text-sm text-destructive">{error}</p>}
       {!status && !error && <p className="text-sm text-muted-foreground">Loading...</p>}
 
-      {status && (!status.chosen || changing) && (
+      {status && !sharedTest && (!status.chosen || changing) && (
         <Card>
           <CardHeader><CardTitle>Set up payments</CardTitle></CardHeader>
           <CardContent>
@@ -202,7 +206,7 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
         </Card>
       )}
 
-      {status?.chosen && !changing && provider && (
+      {status?.chosen && (!changing || sharedTest) && provider && (
         <>
           <Card>
             <CardHeader>
@@ -215,7 +219,7 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
             </CardHeader>
             <CardContent className="space-y-4">
               {hasAccount && <StripeConnectToggle providerName={NAMES[provider]} paused={Boolean(status.paused)} onSetPaused={setPaused} />}
-              {!hasAccount && (
+              {!hasAccount && !sharedTest && (
                 <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setChanging(true)}>Change payment service</Button>
               )}
               {provider === 'square' && !status.square?.connected && (
