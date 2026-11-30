@@ -30,20 +30,29 @@ type GetAccessPageProps = {
   notice?: string;
   background?: string;
   labelColor?: string;
+  // extra: optional fields an app needs before the code or buy step (the Bar App asks business type and company name here).
+  extra?: ReactNode;
+  // tiers: optional list of buy buttons (Basic, Pro, Growth) shown stacked under the OR divider.
+  // Each tier is a normal buy button that calls its own onBuy.
+  // When tiers is left out, the page uses onBuy / buyLabel exactly as before.
+  tiers?: { name: 'Basic' | 'Pro' | 'Growth'; label: string; onBuy: () => void }[];
 };
 
 export function GetAccessPage(props: GetAccessPageProps) {
-  const { logo, logoSrc, logoAlt, logoBordered, email, accessCode, onAccessCodeChange, onSubmitCode, onBuy, buyLabel, onSignOut, busy, error, notice, background, labelColor, appName } = props;
-  const canBuy = !!onBuy && !!buyLabel;
+  const { logo, logoSrc, logoAlt, logoBordered, email, accessCode, onAccessCodeChange, onSubmitCode, onBuy, buyLabel, onSignOut, busy, error, notice, background, labelColor, appName, extra, tiers } = props;
+  const hasTiers = !!tiers && tiers.length > 0;
+  const canBuy = hasTiers || (!!onBuy && !!buyLabel);
+  const introBuy = hasTiers ? tiers[0].label : buyLabel;
   return (
     <AuthPage background={background}>
       {logo ?? (logoSrc && logoAlt ? <AppLogo src={logoSrc} alt={logoAlt} bordered={logoBordered} /> : null)}
       <AppLabel color={labelColor}>{appName}</AppLabel>
       <h1 className="text-2xl font-bold mb-2">Get access</h1>
       <p className="text-base leading-relaxed text-muted-foreground mb-6">
-        Signed in as {email}. {canBuy ? `Enter your beta access code, or ${buyLabel.toLowerCase().startsWith('buy') ? buyLabel.charAt(0).toLowerCase() + buyLabel.slice(1) : buyLabel}.` : 'Enter your beta access code.'}
+        Signed in as {email}. {canBuy ? `Enter your beta access code, or ${hasTiers ? 'choose a plan' : introBuy && introBuy.toLowerCase().startsWith('buy') ? introBuy.charAt(0).toLowerCase() + introBuy.slice(1) : introBuy}.` : 'Enter your beta access code.'}
       </p>
       {notice && <p className="text-sm text-center mb-4">{notice}</p>}
+      {extra}
       <form onSubmit={onSubmitCode} className="w-full flex flex-col gap-3">
         <Input id="access-code" placeholder="Beta access code" autoComplete="off" value={accessCode} onChange={(e) => onAccessCodeChange(e.target.value)} required />
         <Button type="submit" size="lg" className="w-full h-12 text-base font-bold" disabled={busy}>
@@ -53,9 +62,19 @@ export function GetAccessPage(props: GetAccessPageProps) {
       {canBuy && (
         <>
           <OrDivider />
-          <Button type="button" variant="outline" size="lg" className="w-full h-12 text-base font-bold" disabled={busy} onClick={onBuy}>
-            {buyLabel}
-          </Button>
+          {hasTiers ? (
+            <div className="w-full flex flex-col gap-3">
+              {tiers.map((tier) => (
+                <Button key={tier.name} type="button" variant="outline" size="lg" className="w-full h-12 text-base font-bold" disabled={busy} onClick={tier.onBuy}>
+                  {tier.label}
+                </Button>
+              ))}
+            </div>
+          ) : (
+            <Button type="button" variant="outline" size="lg" className="w-full h-12 text-base font-bold" disabled={busy} onClick={onBuy}>
+              {buyLabel}
+            </Button>
+          )}
         </>
       )}
       <AuthError message={error} />
