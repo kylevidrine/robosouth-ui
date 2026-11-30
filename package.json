@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./frame": "./src/frame/index.ts",
     "./payments": "./src/payments/index.ts",
+    "./editor": "./src/editor/index.ts",
     "./admin": "./src/admin.ts",
     "./accounts": {
       "types": "./src/accounts.d.ts",
@@ -21,13 +22,17 @@
   "peerDependencies": {
     "react": ">=18",
     "@stripe/connect-js": ">=3",
-    "@stripe/react-connect-js": ">=3"
+    "@stripe/react-connect-js": ">=3",
+    "@puckeditor/core": ">=0.24"
   },
   "peerDependenciesMeta": {
     "@stripe/connect-js": {
       "optional": true
     },
     "@stripe/react-connect-js": {
+      "optional": true
+    },
+    "@puckeditor/core": {
       "optional": true
     }
   }
