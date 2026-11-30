@@ -24,6 +24,8 @@ export interface MediaImage {
 export interface MediaLibrary {
   list: () => Promise<MediaImage[]>;
   upload: (file: File) => Promise<MediaImage>;
+  // Removes one picture by its id. Optional: the Media library screen shows its Delete buttons only when the site passes it.
+  delete?: (id: string) => Promise<void>;
 }
 
 interface ImagePickerProps {

@@ -2,7 +2,7 @@
 // then separate boxes for Site header & footer, Site colors, Media library (and the flyer row). Delete asks first (AlertDialog) and reports the result in a toast.
 // An Upload flyer row opens FlyerUploadForm when the site passes onUploadFlyer; when it also passes the three flyer list
 // functions, the row has a View flyers button that opens FlyerList (every flyer, with delete).
-// Phone and desktop: one column of rows (EditorShell). Stock shadcn Button, Input, AlertDialog, Dialog, Label and Sonner (Toaster).
+// Phone and desktop: one column of rows (EditorShell). Stock shadcn Card, Button, Input, AlertDialog, Dialog, Label and Sonner (Toaster).
 // Which parts show is decided by the `features` prop (the site's Site Features entry): Pages module (list, New page box, delete)
 // only when features.pages is true, Upload flyer row and View flyers only when features.flyers is true. Both false shows a notice.
 // Takes the site's functions as props; never fetches on its own and never names a site.
@@ -11,6 +11,7 @@ import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogAction,
@@ -99,108 +100,105 @@ export function EditorPageList({
       <p className="text-sm text-muted-foreground">Signed in as {email}</p>
 
       {features.pages && (
-        <div className="flex flex-col rounded-lg border">
-          <div className="p-4 pb-3">
-            <h2 className="font-semibold">Pages</h2>
-            <p className="text-xs text-muted-foreground">Every page of the site</p>
-          </div>
-          <Separator />
-          {error && <p className="p-4 text-destructive">{error}</p>}
-          {!pages && !error && <p className="p-4 text-muted-foreground">Loading…</p>}
-          {pages && pages.length === 0 && <p className="p-4 text-muted-foreground">No pages yet. Make the first one below.</p>}
-          {pages && pages.length > 25 && (
-            <div className="p-4 pb-0">
+        <Card>
+          <CardHeader>
+            <CardTitle>Pages</CardTitle>
+            <CardDescription>Every page of the site</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-col gap-3">
+            {error && <p className="text-destructive">{error}</p>}
+            {!pages && !error && <p className="text-muted-foreground">Loading…</p>}
+            {pages && pages.length === 0 && <p className="text-muted-foreground">No pages yet. Make the first one below.</p>}
+            {pages && pages.length > 25 && (
               <div className="relative">
                 <Search className="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
                 <Input className="pl-9" placeholder="Search pages" value={search}
                   onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
               </div>
-            </div>
-          )}
-          {pages && pages.length > 0 && visible.length === 0 && <p className="p-4 text-muted-foreground">No pages match your search.</p>}
-          {visible.map((p, i) => (
-            <div key={p.slug}>
-              {i > 0 && <Separator />}
-              <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:justify-between">
-                <div className="min-w-0">
-                  <p className="font-medium break-words">{p.slug}</p>
-                  <p className="text-xs text-muted-foreground">Last published {new Date(p.updatedAt).toLocaleString()}</p>
-                </div>
-                <div className="flex flex-wrap gap-2 shrink-0">
-                  <Button variant="outline" size="sm" onClick={() => onViewPage(p.slug)}>View</Button>
-                  <Button size="sm" onClick={() => onOpenPage(p.slug)}>Edit</Button>
-                  <Button variant="destructive" size="sm" onClick={() => setToDelete(p.slug)}>Delete</Button>
+            )}
+            {pages && pages.length > 0 && visible.length === 0 && <p className="text-muted-foreground">No pages match your search.</p>}
+            {visible.map((p) => (
+              <div key={p.slug} className="flex flex-col gap-3">
+                <Separator />
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <p className="font-medium break-words">{p.slug}</p>
+                    <p className="text-xs text-muted-foreground">Last published {new Date(p.updatedAt).toLocaleString()}</p>
+                  </div>
+                  <div className="flex flex-wrap gap-2 shrink-0">
+                    <Button variant="outline" size="sm" onClick={() => onViewPage(p.slug)}>View</Button>
+                    <Button size="sm" onClick={() => onOpenPage(p.slug)}>Edit</Button>
+                    <Button variant="destructive" size="sm" onClick={() => setToDelete(p.slug)}>Delete</Button>
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
-          {pages && pages.length > 25 && filtered.length > 0 && (
-            <div className="px-4 pb-4">
+            ))}
+            {pages && pages.length > 25 && filtered.length > 0 && (
               <TablePager page={page} pageSize={pageSize} total={filtered.length} onPageChange={setPage}
                 onPageSizeChange={(n) => { setPageSize(n); setPage(1); }} />
-            </div>
-          )}
-          <Separator />
-          <form className="flex flex-col gap-2 p-4" onSubmit={(e) => { e.preventDefault(); if (valid) onOpenPage(newSlug); }}>
-            <label htmlFor="new-page" className="text-sm font-medium">New page</label>
-            <div className="flex gap-2">
-              <Input id="new-page" placeholder="Page name" value={newSlug}
-                onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/\s+/g, '-'))} />
-              <Button type="submit" disabled={!valid}>Create</Button>
-            </div>
-            <p className="text-xs text-muted-foreground">Lowercase letters, numbers and dashes.{valid && ` Visitors will see it at ${pagePath(newSlug)}.`}</p>
-          </form>
-        </div>
+            )}
+            <Separator />
+            <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (valid) onOpenPage(newSlug); }}>
+              <label htmlFor="new-page" className="text-sm font-medium">New page</label>
+              <div className="flex gap-2">
+                <Input id="new-page" placeholder="Page name" value={newSlug}
+                  onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/\s+/g, '-'))} />
+                <Button type="submit" disabled={!valid}>Create</Button>
+              </div>
+              <p className="text-xs text-muted-foreground">Lowercase letters, numbers and dashes.{valid && ` Visitors will see it at ${pagePath(newSlug)}.`}</p>
+            </form>
+          </CardContent>
+        </Card>
       )}
 
-      <div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="font-medium">Site header &amp; footer</p>
-          <p className="text-xs text-muted-foreground">The site name and menu at the top of every page, and the footer credit line</p>
-        </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
+      <Card>
+        <CardHeader>
+          <CardTitle>Site header &amp; footer</CardTitle>
+          <CardDescription>The site name and menu at the top of every page, and the footer credit line</CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-wrap gap-2">
           <Button variant="outline" size="sm" onClick={onViewSite}>View</Button>
           <Button size="sm" onClick={onEditSite}>Edit</Button>
-        </div>
-      </div>
+        </CardContent>
+      </Card>
 
       {onEditColors && (
-      <div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="font-medium">Site colors</p>
-          <p className="text-xs text-muted-foreground">The colors and fonts every page of the site uses</p>
-        </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
-          <Button size="sm" onClick={onEditColors}>Edit</Button>
-        </div>
-      </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Site colors</CardTitle>
+            <CardDescription>The colors and fonts every page of the site uses</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={onEditColors}>Edit</Button>
+          </CardContent>
+        </Card>
       )}
 
       {onEditMedia && (
-      <div className="flex flex-col gap-3 rounded-lg border p-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="min-w-0">
-          <p className="font-medium">Media library</p>
-          <p className="text-xs text-muted-foreground">Upload pictures and see every picture on the site</p>
-        </div>
-        <div className="flex flex-wrap gap-2 shrink-0">
-          <Button size="sm" onClick={onEditMedia}>Edit</Button>
-        </div>
-      </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Media library</CardTitle>
+            <CardDescription>Upload pictures and see every picture on the site</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={onEditMedia}>Edit</Button>
+          </CardContent>
+        </Card>
       )}
 
       {features.flyers && onUploadFlyer && (
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between rounded-lg border p-4">
-          <div className="min-w-0">
-            <p className="font-medium">Upload flyer</p>
-            <p className="text-xs text-muted-foreground">Add a flyer for an upcoming event from your photos or camera</p>
-          </div>
-          <div className="flex flex-wrap gap-2 shrink-0">
+        <Card>
+          <CardHeader>
+            <CardTitle>Upload flyer</CardTitle>
+            <CardDescription>Add a flyer for an upcoming event from your photos or camera</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
             {onListFlyers && onDeleteFlyer && onDeleteExpiredFlyers && (
               <Button variant="outline" size="sm" onClick={() => setFlyersOpen(true)}>View flyers</Button>
             )}
             <Button size="sm" onClick={() => setFlyerOpen(true)}>Upload</Button>
-          </div>
-        </div>
+          </CardContent>
+        </Card>
       )}
 
       {!features.pages && !features.flyers && (
