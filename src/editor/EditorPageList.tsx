@@ -1,6 +1,7 @@
 // The website editor's home: every page of the site with View, Edit and Delete, a pinned entry for the site's title bar
 // and footer, and a box to start a new page. Delete asks first (AlertDialog) and reports the result in a toast.
-// An Upload flyer row opens FlyerUploadForm when the site passes onUploadFlyer.
+// An Upload flyer row opens FlyerUploadForm when the site passes onUploadFlyer; when it also passes the three flyer list
+// functions, the row has a View flyers button that opens FlyerList (every flyer, with delete).
 // Phone and desktop: one column of rows (EditorShell). Stock shadcn Button, Input, AlertDialog, Dialog, Label and Sonner (Toaster).
 // Takes the site's functions as props; never fetches on its own and never names a site.
 import { useState } from 'react';
@@ -14,6 +15,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { toast } from 'sonner';
 import { EditorShell } from './EditorShell';
 import { FlyerUploadForm, type FlyerUpload } from './FlyerUploadForm';
+import { FlyerList, type FlyerSummary } from './FlyerList';
 
 export type EditorPageSummary = { slug: string; updatedAt: string };
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -33,17 +35,22 @@ interface EditorPageListProps {
   onViewSite: () => void;
   // Saves an uploaded flyer on the site's server; the Upload flyer row is shown only when the site offers it.
   onUploadFlyer?: (flyer: FlyerUpload) => Promise<void>;
+  // The flyer list (View flyers button) is shown only when the site passes all three of these.
+  onListFlyers?: () => Promise<FlyerSummary[]>;
+  onDeleteFlyer?: (id: string) => Promise<void>;
+  onDeleteExpiredFlyers?: (ids: string[]) => Promise<number>;
   // Deletes the page on the site's server; throws with a readable message when it fails. The list reloads itself through `pages`.
   onDeletePage: (slug: string) => Promise<void>;
 }
 
 export function EditorPageList({
-  email, pages, error, pagePath, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onViewSite, onUploadFlyer, onDeletePage,
+  email, pages, error, pagePath, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage,
 }: EditorPageListProps) {
   const [newSlug, setNewSlug] = useState('');
   const [toDelete, setToDelete] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [flyerOpen, setFlyerOpen] = useState(false);
+  const [flyersOpen, setFlyersOpen] = useState(false);
 
   const confirmDelete = async () => {
     if (!toDelete) return;
@@ -100,6 +107,9 @@ export function EditorPageList({
             <p className="text-xs text-muted-foreground">Add a flyer for an upcoming event from your photos or camera</p>
           </div>
           <div className="flex gap-2 shrink-0">
+            {onListFlyers && onDeleteFlyer && onDeleteExpiredFlyers && (
+              <Button variant="outline" size="sm" onClick={() => setFlyersOpen(true)}>View flyers</Button>
+            )}
             <Button size="sm" onClick={() => setFlyerOpen(true)}>Upload</Button>
           </div>
         </div>
@@ -153,6 +163,10 @@ export function EditorPageList({
       {onUploadFlyer && (
         <FlyerUploadForm open={flyerOpen} onOpenChange={setFlyerOpen} onUploadFlyer={onUploadFlyer}
           onUploaded={() => toast.success('Flyer uploaded')} />
+      )}
+      {onListFlyers && onDeleteFlyer && onDeleteExpiredFlyers && (
+        <FlyerList open={flyersOpen} onOpenChange={setFlyersOpen} onListFlyers={onListFlyers}
+          onDeleteFlyer={onDeleteFlyer} onDeleteExpiredFlyers={onDeleteExpiredFlyers} />
       )}
       <Toaster />
     </EditorShell>

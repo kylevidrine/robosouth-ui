@@ -7,3 +7,5 @@ export type { EditorPageSummary } from './EditorPageList';
 export { PuckEditor } from './PuckEditor';
 export { FlyerUploadForm } from './FlyerUploadForm';
 export type { FlyerUpload } from './FlyerUploadForm';
+export { FlyerList } from './FlyerList';
+export type { FlyerSummary } from './FlyerList';
