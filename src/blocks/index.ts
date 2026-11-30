@@ -7,3 +7,4 @@ export { createSiteHeaderConfig, SITE_HEADER_SLUG } from './siteHeader';
 export type { MenuItem, FooterCredit, SiteHeaderProps, SiteHeaderRootProps, SiteHeaderOptions } from './siteHeader';
 export { ImagePicker, imageField } from './ImagePicker';
 export type { MediaImage, MediaLibrary } from './ImagePicker';
+export type { ContactFormProps, ContactFormSubmission, ContactFormSubmit } from './ContactForm';
