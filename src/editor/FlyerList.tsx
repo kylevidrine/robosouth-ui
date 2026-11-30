@@ -99,7 +99,7 @@ export function FlyerList({ open, onOpenChange, onListFlyers, onDeleteFlyer, onD
   return (
     <>
       <Dialog open={open} onOpenChange={onOpenChange}>
-        <DialogContent className="sm:max-w-3xl max-h-[90dvh] overflow-y-auto">
+        <DialogContent className="sm:max-w-3xl max-h-[90dvh] overflow-y-auto [&>*]:min-w-0">
           <DialogHeader>
             <DialogTitle>Flyers</DialogTitle>
             <DialogDescription>Every flyer for your site. Expired flyers are no longer shown to visitors.</DialogDescription>
