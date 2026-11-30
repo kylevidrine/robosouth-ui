@@ -1,18 +1,20 @@
 // The blocks a website owner can drag onto a page in the visual editor (/edit), shared by every website built from
 // the website template: hero picture, text section with buttons and side picture, text section, picture, and the
-// site's own live sections (events calendar, flyers and photos) and contact form when the site has them. Phone and desktop: each
+// site's own live sections (events calendar, flyers and photos) and contact form when the site has them, and a form
+// hosted elsewhere shown in a frame (EmbeddedForm.tsx). Phone and desktop: each
 // block's own responsive layout (stacked on phone, two columns on large screens). No shadcn components in the blocks;
 // picture fields use ImagePicker (stock shadcn Button, Input, Dialog).
 // Look: the website template's own look (font-header, brand-gold and the stone text shades), which every template
 // site defines in its index.css. This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, Gallery, ContactForm): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, Gallery, ContactForm, EmbeddedForm): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the live sections. Never fetches on its own.
 import type { ComponentType, ReactNode } from 'react';
 import type { Config } from '@puckeditor/core';
 import { imageField, type MediaLibrary } from './ImagePicker';
 import { createContactFormBlock, type ContactFormProps, type ContactFormSubmit } from './ContactForm';
+import { embeddedFormBlock, type EmbeddedFormProps } from './EmbeddedForm';
 
 export type SiteBlockProps = {
   Hero: { imageUrl: string; alt: string; title: string; subtitle: string };
@@ -26,6 +28,7 @@ export type SiteBlockProps = {
   Calendar: Record<string, never>;
   Gallery: Record<string, never>;
   ContactForm: ContactFormProps;
+  EmbeddedForm: EmbeddedFormProps;
 };
 
 export interface SiteBlocksOptions {
@@ -153,6 +156,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, Gallery, 
         return <img src={imageUrl} alt={alt} className="rounded-[32px] shadow-2xl w-full h-auto border border-white/5" />;
       },
     },
+    EmbeddedForm: embeddedFormBlock,
   };
   if (Calendar) components.Calendar = { label: 'Events calendar', fields: {}, render: () => <Calendar /> };
   if (Gallery) components.Gallery = { label: 'Flyers and photos', fields: {}, render: () => <Gallery /> };

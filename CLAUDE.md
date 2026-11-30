@@ -26,7 +26,7 @@ This is a shared component library (@robosouth/ui), not an app. Several apps imp
 - Use only shadcn theme variables through semantic classes: bg-background, bg-card, text-muted-foreground, bg-primary, border, text-destructive, bg-sidebar, and so on.
 - Never hard-code colors: no hex, no rgb, no palette classes such as bg-green-600, no inline color styles.
 - Never add CSS files or custom variables.
-- The only exceptions are the official Apple and Google brand buttons in src/SignInButtons.tsx, and the website template blocks in src/blocks/siteBlocks.tsx and src/blocks/ContactForm.tsx, which draw the template websites' own look (font-header, brand-gold, stone shades) that every template site defines in its index.css.
+- The only exceptions are the official Apple and Google brand buttons in src/SignInButtons.tsx, and the website template blocks in src/blocks/siteBlocks.tsx, src/blocks/ContactForm.tsx and src/blocks/EmbeddedForm.tsx, which draw the template websites' own look (font-header, brand-gold, stone shades) that every template site defines in its index.css.
 
 ## Props only
 - A piece takes props and callbacks. No data fetching, no storage, no app-specific logic.
