@@ -49,6 +49,10 @@ export interface AdminAuthLook {
   buttonTextColor?: string;
   outlineColor?: string;
   textColor?: string;
+  // Signed-in console only. Optional; when left out they are worked out from background and textColor.
+  cardColor?: string;
+  mutedTextColor?: string;
+  borderColor?: string;
 }
 
 interface AdminConsoleProps {
@@ -70,6 +74,23 @@ interface AdminConsoleProps {
 }
 
 const initials = (name: string) => name.split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
+
+// When an app passes a page background (its sign-in look), the signed-in console uses the same look: the shadcn theme
+// variables are set from the passed colors for the console only, so nothing else in the app changes.
+// Apps that pass no background get the app's own theme exactly as before.
+function consoleTheme(auth?: AdminAuthLook): React.CSSProperties | undefined {
+  if (!auth?.background) return undefined;
+  const fg = auth.textColor ?? 'inherit';
+  const border = auth.borderColor ?? `color-mix(in srgb, ${fg} 25%, transparent)`;
+  const card = auth.cardColor ?? `color-mix(in srgb, ${fg} 10%, ${auth.background})`;
+  return {
+    '--background': auth.background, '--foreground': fg,
+    '--card': card, '--card-foreground': fg,
+    '--muted': card, '--muted-foreground': auth.mutedTextColor ?? `color-mix(in srgb, ${fg} 70%, transparent)`,
+    '--border': border, '--input': border,
+    ...(auth.textColor ? { color: auth.textColor } : {}),
+  } as React.CSSProperties;
+}
 
 type Me = { email: string; name: string; picture: string } | null;
 
@@ -166,7 +187,7 @@ export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', ap
 
   if (!ready) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-background">
+      <div className="grid min-h-dvh place-items-center bg-background" style={consoleTheme(auth)}>
         <Spinner className="size-10" />
       </div>
     );
@@ -217,7 +238,7 @@ export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', ap
 
   if (!isAdmin) {
     return (
-      <div className="grid min-h-dvh place-items-center bg-background p-4">
+      <div className="grid min-h-dvh place-items-center bg-background p-4" style={consoleTheme(auth)}>
         <div className="w-full max-w-sm">
           <Card>
             <CardHeader className="justify-items-center text-center">
@@ -235,7 +256,7 @@ export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', ap
   }
 
   return (
-    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+    <div className="flex min-h-dvh flex-col bg-background text-foreground" style={consoleTheme(auth)}>
       <header className="flex items-center justify-between gap-2 border-b px-4 py-3">
         <p className="truncate text-lg font-semibold">{appName} Admin</p>
         <DropdownMenu>
