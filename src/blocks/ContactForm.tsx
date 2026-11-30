@@ -44,8 +44,8 @@ export interface ContactFormProps {
 }
 
 const headingClass = 'text-2xl font-header uppercase tracking-widest text-brand-gold mb-4';
-const labelClass = 'block text-stone-500 uppercase tracking-widest font-header text-sm mb-2';
-const fieldClass = 'h-auto w-full bg-neutral-950 dark:bg-neutral-950 border-white/10 rounded-xl px-4 py-3 text-base md:text-base text-stone-50 focus-visible:border-brand-gold focus-visible:ring-0 transition-colors';
+const labelClass = 'block text-theme-muted/65 uppercase tracking-widest font-header text-sm mb-2';
+const fieldClass = 'h-auto w-full bg-theme-ink dark:bg-theme-ink border-theme-text/10 rounded-xl px-4 py-3 text-base md:text-base text-theme-text focus-visible:border-brand-gold focus-visible:ring-0 transition-colors';
 
 function ContactFormView(props: ContactFormProps & { onSubmit: ContactFormSubmit; isEditing: boolean }) {
   const { title, introHeading, introText, detailsHeading, email, phone, socialHeading, socialLinks, inquiryType,
@@ -80,10 +80,10 @@ function ContactFormView(props: ContactFormProps & { onSubmit: ContactFormSubmit
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M5 13l4 4L19 7" />
           </svg>
         </div>
-        {successHeading && <h1 className="text-5xl md:text-7xl font-header uppercase tracking-tighter text-stone-50 mb-4">{successHeading}</h1>}
-        {successMessage && <p className="text-xl text-stone-400 uppercase tracking-[0.2em] font-light max-w-md mx-auto leading-relaxed">{successMessage}</p>}
+        {successHeading && <h1 className="text-5xl md:text-7xl font-header uppercase tracking-tighter text-theme-text mb-4">{successHeading}</h1>}
+        {successMessage && <p className="text-xl text-theme-muted uppercase tracking-[0.2em] font-light max-w-md mx-auto leading-relaxed">{successMessage}</p>}
         {sendAnotherText && (
-          <button type="button" onClick={() => { setSent(false); setForm({ name: '', email: '', message: '' }); }} className="text-brand-gold font-header uppercase tracking-[0.3em] text-sm hover:text-white transition-colors border-b border-brand-gold/30 py-2">
+          <button type="button" onClick={() => { setSent(false); setForm({ name: '', email: '', message: '' }); }} className="text-brand-gold font-header uppercase tracking-[0.3em] text-sm hover:text-theme-text transition-colors border-b border-brand-gold/30 py-2">
             {sendAnotherText}
           </button>
         )}
@@ -96,7 +96,7 @@ function ContactFormView(props: ContactFormProps & { onSubmit: ContactFormSubmit
     <div className="max-w-4xl mx-auto">
       {title && (
         <div className="mb-12 text-center">
-          <h1 className="text-5xl md:text-7xl font-header uppercase tracking-tighter text-stone-50 mb-4">{title}</h1>
+          <h1 className="text-5xl md:text-7xl font-header uppercase tracking-tighter text-theme-text mb-4">{title}</h1>
           <div className="h-1 w-24 bg-brand-gold mx-auto"></div>
         </div>
       )}
@@ -105,13 +105,13 @@ function ContactFormView(props: ContactFormProps & { onSubmit: ContactFormSubmit
           {(introHeading || introText) && (
             <div>
               {introHeading && <h2 className={headingClass}>{introHeading}</h2>}
-              {introText && <p className="text-stone-400 text-lg leading-relaxed whitespace-pre-line">{introText}</p>}
+              {introText && <p className="text-theme-muted text-lg leading-relaxed whitespace-pre-line">{introText}</p>}
             </div>
           )}
           {(email || phone) && (
             <div>
               {detailsHeading && <h2 className={headingClass}>{detailsHeading}</h2>}
-              <p className="text-stone-400 text-lg leading-relaxed">
+              <p className="text-theme-muted text-lg leading-relaxed">
                 {email && <>Email: {email}<br /></>}
                 {phone && <>Phone: {phone}</>}
               </p>
@@ -122,7 +122,7 @@ function ContactFormView(props: ContactFormProps & { onSubmit: ContactFormSubmit
               {socialHeading && <h2 className={headingClass}>{socialHeading}</h2>}
               <div className="flex space-x-6">
                 {links.map((s) => (
-                  <a key={s.link} href={s.link} target="_blank" rel="noopener noreferrer" className="text-stone-400 font-header text-sm uppercase tracking-widest hover:text-brand-gold transition-colors">
+                  <a key={s.link} href={s.link} target="_blank" rel="noopener noreferrer" className="text-theme-muted font-header text-sm uppercase tracking-widest hover:text-brand-gold transition-colors">
                     {s.label}
                   </a>
                 ))}
@@ -130,7 +130,7 @@ function ContactFormView(props: ContactFormProps & { onSubmit: ContactFormSubmit
             </div>
           )}
         </div>
-        <form onSubmit={handleSubmit} className="space-y-6 bg-white/5 p-8 rounded-3xl border border-white/5">
+        <form onSubmit={handleSubmit} className="space-y-6 bg-theme-text/5 p-8 rounded-3xl border border-theme-text/5">
           <div>
             <Label htmlFor="contact-name" className={labelClass}>{nameLabel}</Label>
             <Input id="contact-name" type="text" required value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} className={fieldClass} placeholder={namePlaceholder} />
@@ -143,8 +143,8 @@ function ContactFormView(props: ContactFormProps & { onSubmit: ContactFormSubmit
             <Label htmlFor="contact-message" className={labelClass}>{messageLabel}</Label>
             <Textarea id="contact-message" rows={4} required value={form.message} onChange={(e) => setForm({ ...form, message: e.target.value })} className={`${fieldClass} min-h-[120px]`} placeholder={messagePlaceholder} />
           </div>
-          <Button type="submit" disabled={sending} className="w-full h-auto bg-brand-gold hover:bg-brand-gold/80 text-neutral-950 font-header text-base uppercase tracking-[0.2em] py-4 rounded-xl transition-all duration-300 hover:scale-[1.02] disabled:opacity-50">
-            {sending ? <div className="h-6 w-6 border-2 border-neutral-950 border-t-transparent rounded-full animate-spin"></div> : submitText}
+          <Button type="submit" disabled={sending} className="w-full h-auto bg-brand-gold hover:bg-brand-gold/80 text-theme-ink font-header text-base uppercase tracking-[0.2em] py-4 rounded-xl transition-all duration-300 hover:scale-[1.02] disabled:opacity-50">
+            {sending ? <div className="h-6 w-6 border-2 border-theme-ink border-t-transparent rounded-full animate-spin"></div> : submitText}
           </Button>
           {error && (
             <div className="mt-6 border border-destructive/30 bg-destructive/5 p-4 rounded-lg">

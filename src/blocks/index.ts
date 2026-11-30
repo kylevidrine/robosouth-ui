@@ -5,6 +5,8 @@ export { createSiteBlocks } from './siteBlocks';
 export type { SiteBlockProps, SiteBlocksOptions, WeekGuideProps } from './siteBlocks';
 export { createSiteHeaderConfig, SITE_HEADER_SLUG } from './siteHeader';
 export type { MenuItem, FooterCredit, SiteHeaderProps, SiteHeaderRootProps, SiteHeaderOptions } from './siteHeader';
+export { SiteTheme, createSiteThemeConfig, SITE_THEME_SLUG } from './siteTheme';
+export type { SiteThemeValues, SiteThemeRootProps, SiteThemeOptions } from './siteTheme';
 export { ImagePicker, imageField } from './ImagePicker';
 export type { MediaImage, MediaLibrary } from './ImagePicker';
 export type { ContactFormProps, ContactFormSubmission, ContactFormSubmit } from './ContactForm';

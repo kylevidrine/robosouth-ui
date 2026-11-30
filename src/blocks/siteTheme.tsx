@@ -1,0 +1,163 @@
+// The website's site colors: one saved settings entry per site (the reserved page SITE_THEME_SLUG, same collection as the
+// pages and the "Site header & footer" entry), edited in the visual editor and applied to the site as --theme-* CSS
+// variables that every shared block reads. Contains: SiteTheme (applies the saved colors to the page it is drawn in,
+// also inside the editor's preview frame), createSiteThemeConfig (the editor entry with a color picker per color),
+// and the types. Phone and desktop: the picker rows stack in Puck's side panel. Stock shadcn Input.
+// Never fetches on its own: the site passes `load`, which reads its saved colors from its own server.
+import { useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react';
+import type { Config, CustomField } from '@puckeditor/core';
+import { Input } from '@/components/ui/input';
+
+export const SITE_THEME_SLUG = '_site-theme';
+
+export type SiteThemeValues = {
+  primaryColor: string; secondaryColor: string; accentColor: string; backgroundColor: string; surfaceColor: string;
+  textLight: string; textColor: string; mutedColor: string; cardColor: string; inkColor: string;
+  shadowPrimary: string; shadowSecondary: string; gradientAccent: string;
+  fontHeader: string; fontBody: string; fontHeaderUrl: string; fontBodyUrl: string;
+};
+type Key = keyof SiteThemeValues;
+
+// Every saved setting, the CSS variable it sets, and how it is edited.
+const FIELDS: { key: Key; cssVar: string; label: string; kind: 'color' | 'text' }[] = [
+  { key: 'primaryColor', cssVar: '--theme-primary', label: 'Main color (headings, buttons, highlights)', kind: 'color' },
+  { key: 'secondaryColor', cssVar: '--theme-secondary', label: 'Second color', kind: 'color' },
+  { key: 'accentColor', cssVar: '--theme-accent', label: 'Accent color', kind: 'color' },
+  { key: 'backgroundColor', cssVar: '--theme-background', label: 'Page background', kind: 'color' },
+  { key: 'surfaceColor', cssVar: '--theme-surface', label: 'Surface color', kind: 'color' },
+  { key: 'textLight', cssVar: '--theme-text-light', label: 'Light text', kind: 'color' },
+  { key: 'textColor', cssVar: '--theme-text', label: 'Heading and body text', kind: 'color' },
+  { key: 'mutedColor', cssVar: '--theme-muted', label: 'Softer text', kind: 'color' },
+  { key: 'cardColor', cssVar: '--theme-card', label: 'Card and box background', kind: 'color' },
+  { key: 'inkColor', cssVar: '--theme-ink', label: 'Dark color (form fields, text on buttons)', kind: 'color' },
+  { key: 'shadowPrimary', cssVar: '--theme-shadow-primary', label: 'Glow around main color (CSS shadow)', kind: 'text' },
+  { key: 'shadowSecondary', cssVar: '--theme-shadow-secondary', label: 'Glow around second color (CSS shadow)', kind: 'text' },
+  { key: 'gradientAccent', cssVar: '--theme-gradient-accent', label: 'Corner glow color (like rgba(255,0,0,0.3))', kind: 'text' },
+  { key: 'fontHeader', cssVar: '--font-header', label: 'Heading font name', kind: 'text' },
+  { key: 'fontBody', cssVar: '--font-sans', label: 'Body font name', kind: 'text' },
+  { key: 'fontHeaderUrl', cssVar: '', label: 'Heading font stylesheet address (optional)', kind: 'text' },
+  { key: 'fontBodyUrl', cssVar: '', label: 'Body font stylesheet address (optional)', kind: 'text' },
+];
+
+// Sets (or clears) the site colors on the document of the page that holds `anchor`: the live site, or the editor's preview frame.
+function applySiteTheme(doc: Document, values: Partial<SiteThemeValues>) {
+  const root = doc.documentElement;
+  for (const f of FIELDS) {
+    const v = values[f.key];
+    if (f.cssVar) {
+      if (typeof v === 'string' && v.trim()) root.style.setProperty(f.cssVar, v.trim());
+      else root.style.removeProperty(f.cssVar);
+    }
+  }
+  for (const key of ['fontHeaderUrl', 'fontBodyUrl'] as const) {
+    const href = values[key];
+    if (typeof href === 'string' && /^https:\/\//.test(href) && !Array.from(doc.querySelectorAll('link[rel=stylesheet]')).some((l) => (l as HTMLLinkElement).href === href)) {
+      const link = doc.createElement('link');
+      link.rel = 'stylesheet';
+      link.href = href;
+      doc.head.appendChild(link);
+    }
+  }
+}
+
+const CACHE_KEY = 'site-theme-colors';
+function readCache(): Partial<SiteThemeValues> | null {
+  try { return JSON.parse(localStorage.getItem(CACHE_KEY) || 'null'); } catch { return null; }
+}
+function writeCache(values: Partial<SiteThemeValues>) {
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify(values)); } catch { /* storage may be blocked; colors still apply */ }
+}
+
+interface SiteThemeProps {
+  // Reads the site's saved colors from its own server; null when none are saved yet. Used on the live site and in page previews.
+  load?: () => Promise<Partial<SiteThemeValues> | null>;
+  // Colors to show right now (the editor's site colors entry); replaces `load`.
+  values?: Partial<SiteThemeValues>;
+}
+
+// Draw once inside the site's frame. Applies the colors to the page it is drawn in. The last colors seen are kept in the
+// browser so the next visit paints with the right colors before the saved ones arrive.
+export function SiteTheme({ load, values }: SiteThemeProps) {
+  const anchor = useRef<HTMLSpanElement>(null);
+
+  useLayoutEffect(() => {
+    if (values || !anchor.current) return;
+    const cached = readCache();
+    if (cached) applySiteTheme(anchor.current.ownerDocument, cached);
+  }, [values]);
+
+  useEffect(() => {
+    const doc = anchor.current?.ownerDocument;
+    if (!doc) return;
+    if (values) { applySiteTheme(doc, values); return; }
+    if (!load) return;
+    let live = true;
+    load().then((saved) => {
+      if (!live || !saved) return;
+      applySiteTheme(doc, saved);
+      writeCache(saved);
+    }).catch(() => undefined);
+    return () => { live = false; };
+  }, [load, values]);
+
+  return <span ref={anchor} hidden />;
+}
+
+// One editor row: a color picker (stock input type=color) next to the hex text.
+function colorField(label: string): CustomField<string> {
+  return {
+    type: 'custom',
+    label,
+    render: ({ value, onChange, id }) => {
+      const hex = /^#[0-9a-fA-F]{6}$/.test(value || '') ? value : '#000000';
+      return (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={id} className="text-sm font-medium">{label}</label>
+          <div className="flex items-center gap-2">
+            <Input type="color" className="w-12 p-1 shrink-0" aria-label={`${label} picker`} value={hex} onChange={(e) => onChange(e.target.value)} />
+            <Input id={id} value={value || ''} placeholder="#rrggbb" onChange={(e) => onChange(e.target.value)} />
+          </div>
+        </div>
+      );
+    },
+  };
+}
+
+export type SiteThemeRootProps = SiteThemeValues;
+
+export interface SiteThemeOptions {
+  // The site's real page frame, drawn around the sample so the colors are seen in the site's own title bar and footer.
+  Frame: ComponentType<{ theme: SiteThemeValues; children: ReactNode }>;
+}
+
+// The sample block shown in the preview: headings, text, a box and a button in the chosen colors.
+function Sample() {
+  return (
+    <div className="mx-auto max-w-2xl space-y-6">
+      <h1 className="text-5xl font-header text-brand-gold uppercase tracking-tighter italic">Main heading</h1>
+      <p className="text-xl text-theme-muted leading-relaxed font-light">Softer text looks like this. It is used for paragraphs and small notes.</p>
+      <div className="bg-theme-card/50 border border-theme-text/5 rounded-3xl p-6 space-y-3">
+        <h2 className="text-2xl font-header text-theme-text uppercase">A card</h2>
+        <p className="text-theme-text/80">Heading and body text sit on the card background.</p>
+        <span className="inline-block bg-brand-gold text-theme-ink font-header uppercase tracking-widest py-3 px-8 rounded-full">A button</span>
+      </div>
+    </div>
+  );
+}
+
+export function createSiteThemeConfig({ Frame }: SiteThemeOptions): Config<{ Sample: Record<string, never> }, SiteThemeRootProps> {
+  const fields = Object.fromEntries(FIELDS.map((f) => [f.key, f.kind === 'color' ? colorField(f.label) : { type: 'text' as const, label: f.label }]));
+  return {
+    root: {
+      label: 'Site colors',
+      fields: fields as never,
+      render: ({ children, puck: _puck, ...rest }) => {
+        const theme = rest as unknown as SiteThemeValues;
+        return <Frame theme={theme}>{children}</Frame>;
+      },
+    },
+    components: {
+      Sample: { label: 'Preview', fields: {}, render: () => <Sample /> },
+    },
+  };
+}

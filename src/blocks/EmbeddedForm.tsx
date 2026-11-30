@@ -1,7 +1,7 @@
 // "Embedded form" block for the website editor: an optional heading and intro text, then a form hosted somewhere else
 // (for example an n8n form) shown inside the page in a frame. The form's own service collects and sends the answers;
 // this block only shows it. Only https addresses are shown. Phone and desktop: one column, full width.
-// Look: the website template's look like the other shared blocks (font-header, brand-gold, stone text shades); the
+// Look: the website template's look like the other shared blocks (font-header, brand-gold, theme text colors); the
 // frame sits in the same panel style as the Contact form block's form.
 import type { ComponentConfig } from '@puckeditor/core';
 
@@ -36,14 +36,14 @@ export const embeddedFormBlock: ComponentConfig<EmbeddedFormProps> = {
     return (
       <div className="space-y-8 px-4">
         {heading && <h2 className="text-5xl font-header text-brand-gold uppercase tracking-tighter italic">{heading}</h2>}
-        {introText && <p className="text-xl text-stone-400 leading-relaxed font-light whitespace-pre-line">{introText}</p>}
+        {introText && <p className="text-xl text-theme-muted leading-relaxed font-light whitespace-pre-line">{introText}</p>}
         {src ? (
-          <div className="bg-white/5 p-2 md:p-4 rounded-3xl border border-white/5 overflow-hidden">
+          <div className="bg-theme-text/5 p-2 md:p-4 rounded-3xl border border-theme-text/5 overflow-hidden">
             <iframe src={src} title={heading || 'Form'} loading="lazy" className="w-full rounded-2xl border-0" style={{ height }} />
           </div>
         ) : (
           puck.isEditing && (
-            <div className="rounded-2xl border border-dashed border-stone-600 p-8 text-center text-stone-400">
+            <div className="rounded-2xl border border-dashed border-theme-muted/50 p-8 text-center text-theme-muted">
               Embedded form: add the form's web address (starting with https://) in the panel on the right.
             </div>
           )

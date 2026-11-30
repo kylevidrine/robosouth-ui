@@ -1,0 +1,18 @@
+/* The website template's color names, each reading the site's saved site colors (the --theme-* variables that
+   SiteTheme sets). Imported once by each website's index.css: @import "@robosouth/ui/site-theme.css";
+   The fallbacks are the template's original colors. */
+@theme {
+  --color-night-black: var(--theme-background, #050505);
+  --color-night-surface: var(--theme-surface, #121212);
+  --color-brand-gold: var(--theme-primary, #d4a039);
+  --color-brand-red: var(--theme-secondary, #c0392b);
+  --color-brand-cream: var(--theme-accent, #fcf2e8);
+  --color-ice-white: var(--theme-text-light, #f8fafc);
+  --color-theme-text: var(--theme-text, #fafaf9);
+  --color-theme-muted: var(--theme-muted, #a8a29e);
+  --color-theme-card: var(--theme-card, #171717);
+  --color-theme-ink: var(--theme-ink, #0a0a0a);
+
+  --shadow-brand-gold: var(--theme-shadow-primary, 0 0 15px -3px rgba(212, 160, 57, 0.4));
+  --shadow-brand-red: var(--theme-shadow-secondary, 0 0 15px -3px rgba(192, 57, 43, 0.4));
+}

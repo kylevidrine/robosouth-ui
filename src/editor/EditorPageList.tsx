@@ -26,13 +26,15 @@ interface EditorPageListProps {
   onOpenPage: (slug: string) => void;
   onViewPage: (slug: string) => void;
   onEditSite: () => void;
+  // Opens the site colors entry; the row is shown only when the site offers it.
+  onEditColors?: () => void;
   onViewSite: () => void;
   // Deletes the page on the site's server; throws with a readable message when it fails. The list reloads itself through `pages`.
   onDeletePage: (slug: string) => Promise<void>;
 }
 
 export function EditorPageList({
-  email, pages, error, pagePath, onSignOut, onOpenPage, onViewPage, onEditSite, onViewSite, onDeletePage,
+  email, pages, error, pagePath, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onViewSite, onDeletePage,
 }: EditorPageListProps) {
   const [newSlug, setNewSlug] = useState('');
   const [toDelete, setToDelete] = useState<string | null>(null);
@@ -73,6 +75,18 @@ export function EditorPageList({
           <Button size="sm" onClick={onEditSite}>Edit</Button>
         </div>
       </div>
+
+      {onEditColors && (
+        <div className="flex items-center justify-between gap-3 rounded-lg border p-3">
+          <div className="min-w-0">
+            <p className="font-medium truncate">Site colors</p>
+            <p className="text-xs text-muted-foreground">The colors and fonts every page of the site uses</p>
+          </div>
+          <div className="flex gap-2 shrink-0">
+            <Button size="sm" onClick={onEditColors}>Edit</Button>
+          </div>
+        </div>
+      )}
 
       {error && <p className="text-destructive">{error}</p>}
       {!pages && !error && <p className="text-muted-foreground">Loading…</p>}

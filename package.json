@@ -11,6 +11,7 @@
     "./payments": "./src/payments/index.ts",
     "./editor": "./src/editor/index.ts",
     "./blocks": "./src/blocks/index.ts",
+    "./site-theme.css": "./src/site-theme.css",
     "./admin": "./src/admin.ts",
     "./accounts": {
       "types": "./src/accounts.d.ts",

@@ -4,8 +4,8 @@
 // hosted elsewhere shown in a frame (EmbeddedForm.tsx). Phone and desktop: each
 // block's own responsive layout (stacked on phone, two columns on large screens). No shadcn components in the blocks;
 // picture fields use ImagePicker (stock shadcn Button, Input, Dialog).
-// Look: the website template's own look (font-header, brand-gold and the stone text shades), which every template
-// site defines in its index.css. This is the website template's design, not app chrome, so it is the one place in
+// Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
+// site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
 // Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
@@ -66,7 +66,7 @@ export interface SiteBlocksOptions {
 // Shown only inside the editor when a block has nothing filled in yet, so the owner can see and click it.
 function EmptyHint({ isEditing, text }: { isEditing: boolean; text: string }) {
   if (!isEditing) return null;
-  return <div className="rounded-2xl border border-dashed border-stone-600 p-8 text-center text-stone-400">{text}</div>;
+  return <div className="rounded-2xl border border-dashed border-theme-muted/50 p-8 text-center text-theme-muted">{text}</div>;
 }
 
 export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide, Gallery, loadAlbums, loadVideos, submitContact }: SiteBlocksOptions): Config<SiteBlockProps> {
@@ -92,13 +92,13 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
         const dim = dimPicture !== false;
         if (!imageUrl && !title && !subtitle) return <EmptyHint isEditing={puck.isEditing} text="Hero picture: add a picture and title in the panel on the right." />;
         return (
-          <div className="relative rounded-[40px] overflow-hidden h-[500px] md:h-[700px] border border-white/5 shadow-2xl bg-neutral-950">
+          <div className="relative rounded-[40px] overflow-hidden h-[500px] md:h-[700px] border border-theme-text/5 shadow-2xl bg-theme-ink">
             {imageUrl && <img src={imageUrl} alt={alt} className={dim ? 'w-full h-full object-contain brightness-[70%] contrast-110' : 'w-full h-full object-contain'} />}
-            {dim && <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-transparent"></div>}
+            {dim && <div className="absolute inset-0 bg-gradient-to-t from-theme-ink via-theme-ink/20 to-transparent"></div>}
             {(title || subtitle) && (
               <div className="absolute bottom-0 left-0 right-0 p-8 md:p-12 space-y-3">
                 {title && <h1 className="text-4xl md:text-6xl font-header text-brand-gold uppercase tracking-tighter italic">{title}</h1>}
-                {subtitle && <p className="text-lg md:text-xl text-stone-300 font-light">{subtitle}</p>}
+                {subtitle && <p className="text-lg md:text-xl text-theme-text/80 font-light">{subtitle}</p>}
               </div>
             )}
           </div>
@@ -134,17 +134,17 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
           <div className="grid lg:grid-cols-2 gap-20 items-center px-4">
             <div className="space-y-8">
               {heading && <h2 className={headingColor === 'plain' ? 'text-5xl font-header text-foreground uppercase tracking-tighter italic' : 'text-5xl font-header text-brand-gold uppercase tracking-tighter italic'}>{heading}</h2>}
-              {paragraph1 && <p className="text-xl text-stone-400 leading-relaxed font-light">{paragraph1}</p>}
-              {paragraph2 && <p className="text-lg text-stone-500 leading-relaxed font-light">{paragraph2}</p>}
+              {paragraph1 && <p className="text-xl text-theme-muted leading-relaxed font-light">{paragraph1}</p>}
+              {paragraph2 && <p className="text-lg text-theme-muted/65 leading-relaxed font-light">{paragraph2}</p>}
               {showButtons && (
                 <div className="pt-8 flex flex-col sm:flex-row gap-8">
                   {button1Label && button1Link && (
-                    <Link to={button1Link} className="bg-brand-gold text-neutral-950 font-header text-2xl py-5 px-12 uppercase tracking-widest hover:bg-stone-50 transition-all shadow-xl text-center rounded-full">
+                    <Link to={button1Link} className="bg-brand-gold text-theme-ink font-header text-2xl py-5 px-12 uppercase tracking-widest hover:bg-theme-text transition-all shadow-xl text-center rounded-full">
                       {button1Label}
                     </Link>
                   )}
                   {button2Label && button2Link && (
-                    <Link to={button2Link} className="border border-stone-700 text-stone-300 font-header text-2xl py-5 px-12 uppercase tracking-widest hover:border-brand-gold hover:text-brand-gold transition-all text-center rounded-full">
+                    <Link to={button2Link} className="border border-theme-muted/40 text-theme-text/80 font-header text-2xl py-5 px-12 uppercase tracking-widest hover:border-brand-gold hover:text-brand-gold transition-all text-center rounded-full">
                       {button2Label}
                     </Link>
                   )}
@@ -153,7 +153,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
             </div>
             {imageUrl && (
               <div className="relative">
-                <img src={imageUrl} alt={imageAlt} className="rounded-[32px] shadow-2xl w-full h-auto border border-white/5" />
+                <img src={imageUrl} alt={imageAlt} className="rounded-[32px] shadow-2xl w-full h-auto border border-theme-text/5" />
               </div>
             )}
           </div>
@@ -173,8 +173,8 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
         return (
           <div className="space-y-8 px-4">
             {heading && <h2 className="text-5xl font-header text-brand-gold uppercase tracking-tighter italic">{heading}</h2>}
-            {paragraph1 && <p className="text-xl text-stone-400 leading-relaxed font-light whitespace-pre-line">{paragraph1}</p>}
-            {paragraph2 && <p className="text-lg text-stone-500 leading-relaxed font-light whitespace-pre-line">{paragraph2}</p>}
+            {paragraph1 && <p className="text-xl text-theme-muted leading-relaxed font-light whitespace-pre-line">{paragraph1}</p>}
+            {paragraph2 && <p className="text-lg text-theme-muted/65 leading-relaxed font-light whitespace-pre-line">{paragraph2}</p>}
           </div>
         );
       },
@@ -188,7 +188,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
       defaultProps: { imageUrl: '', alt: '' },
       render: ({ imageUrl, alt, puck }) => {
         if (!imageUrl) return <EmptyHint isEditing={puck.isEditing} text="Picture: add a picture in the panel on the right." />;
-        return <img src={imageUrl} alt={alt} className="rounded-[32px] shadow-2xl w-full h-auto border border-white/5" />;
+        return <img src={imageUrl} alt={alt} className="rounded-[32px] shadow-2xl w-full h-auto border border-theme-text/5" />;
       },
     },
     EmbeddedForm: embeddedFormBlock,
