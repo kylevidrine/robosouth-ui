@@ -31,7 +31,8 @@ function themeColor(variable: string): string | undefined {
   }
 }
 
-function stripeAppearance() {
+// Also used by the Sales tax page so Stripe's screens match the app's theme there too.
+export function stripeAppearance() {
   const pairs: [string, string][] = [['colorPrimary', '--primary'], ['colorBackground', '--card'], ['colorText', '--foreground'], ['colorDanger', '--destructive']];
   const variables: Record<string, string> = {};
   for (const [name, variable] of pairs) {
