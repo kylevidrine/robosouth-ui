@@ -1,0 +1,10 @@
+{
+  "_about": "Apps that are moved to the newest @robosouth/ui commit on every push to main (see workflows/bump-apps.yml). Add or remove an app here. Never add RoboGreen (v2 redesign, any branch or folder), RoboServe or Client Portal.",
+  "apps": [
+    { "name": "AMH Booking Agent", "repo": "kylevidrine/AMH-Booking_Agent_App", "pkg_dir": "." },
+    { "name": "Receipt Scanner", "repo": "kylevidrine/RoboSouthLa-Receipt-Scanner", "pkg_dir": "." },
+    { "name": "The Bar App", "repo": "kylevidrine/thebarapp", "pkg_dir": "web" },
+    { "name": "RoboSouth Assistant", "repo": "kylevidrine/robosouth-assistant", "pkg_dir": "." },
+    { "name": "HS Football Scores (Acadiana Sports Network)", "repo": "kylevidrine/hs-football-scores", "pkg_dir": "." }
+  ]
+}

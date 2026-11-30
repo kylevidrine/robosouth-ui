@@ -1,0 +1,133 @@
+# Every push to main moves each app in .github/auto-bump-apps.json to this
+# commit of @robosouth/ui: only the @robosouth/ui line in the app's
+# package-lock.json changes, the app is installed and built the same way
+# Coolify does it (npm install + npm run build), and only if that passes the
+# bump is committed and pushed to the app's main (which makes Coolify deploy).
+# One app failing never stops the others; the run is marked failed and the
+# summary names the app.
+# Needs the repo secret APPS_PUSH_TOKEN (a token that can push to the app repos).
+name: Bump apps to latest shared UI
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Runs one at a time; a newer waiting run replaces an older waiting one, so an
+# app is never moved back to an older commit.
+concurrency:
+  group: bump-apps
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    outputs:
+      apps: ${{ steps.read.outputs.apps }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: read
+        run: echo "apps=$(jq -c '.apps' .github/auto-bump-apps.json)" >> "$GITHUB_OUTPUT"
+
+  bump:
+    needs: list
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        app: ${{ fromJson(needs.list.outputs.apps) }}
+    name: ${{ matrix.app.name }}
+    env:
+      SHA: ${{ github.sha }}
+      PKG_DIR: app/${{ matrix.app.pkg_dir }}
+      HAS_TOKEN: ${{ secrets.APPS_PUSH_TOKEN != '' }}
+      # The app locks reference the package over ssh; the runner has no ssh
+      # key and the package repo is public, so fetch it over https.
+      GIT_CONFIG_COUNT: "1"
+      GIT_CONFIG_KEY_0: url.https://github.com/.insteadOf
+      GIT_CONFIG_VALUE_0: ssh://git@github.com/
+    steps:
+      - name: Check the push token secret is set
+        run: |
+          if [ "$HAS_TOKEN" != "true" ]; then
+            echo "::error::Repo secret APPS_PUSH_TOKEN is not set, so the app repos cannot be read or pushed."
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+        with:
+          repository: ${{ matrix.app.repo }}
+          ref: main
+          token: ${{ secrets.APPS_PUSH_TOKEN }}
+          path: app
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Point the lock at the new shared UI commit
+        id: pin
+        working-directory: ${{ env.PKG_DIR }}
+        run: |
+          python3 - <<'PY'
+          import json, os, re
+          sha = os.environ["SHA"]
+          path = "package-lock.json"
+          text = open(path).read()
+          lock = json.loads(text)
+          entry = lock["packages"]["node_modules/@robosouth/ui"]
+          old = entry["resolved"]
+          base, _, cur = old.partition("#")
+          out = open(os.environ["GITHUB_OUTPUT"], "a")
+          out.write(f"old={cur[:7]}\n")
+          if cur == sha:
+              out.write("changed=false\n")
+          else:
+              new = f"{base}#{sha}"
+              # Replace only this one string so the rest of the file is untouched.
+              assert text.count(json.dumps(old)) == 1, "resolved string not unique"
+              open(path, "w").write(text.replace(json.dumps(old), json.dumps(new)))
+              out.write("changed=true\n")
+          PY
+          cp package-lock.json "$RUNNER_TEMP/pinned-lock.json"
+
+      - name: Install and build (same commands Coolify runs)
+        if: steps.pin.outputs.changed == 'true'
+        working-directory: ${{ env.PKG_DIR }}
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+          # Keep only the one-line pin change in the commit.
+          cp "$RUNNER_TEMP/pinned-lock.json" package-lock.json
+
+      - name: Commit and push to the app's main
+        if: steps.pin.outputs.changed == 'true'
+        working-directory: app
+        run: |
+          short="${SHA:0:7}"
+          git config user.name "robosouth-ui bot"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${{ matrix.app.pkg_dir }}/package-lock.json"
+          git commit -m "Bump @robosouth/ui to ${short}"
+          if ! git push origin HEAD:main; then
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+
+      - name: Summary
+        if: always()
+        run: |
+          name="${{ matrix.app.name }}"
+          short="${SHA:0:7}"
+          if [ "${{ job.status }}" = "success" ]; then
+            if [ "${{ steps.pin.outputs.changed }}" = "true" ]; then
+              echo "- ${name}: bumped ${{ steps.pin.outputs.old }} -> ${short}, build passed, pushed" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- ${name}: already on ${short}" >> "$GITHUB_STEP_SUMMARY"
+            fi
+          else
+            echo "- ${name}: FAILED, not bumped (see this job's log)" >> "$GITHUB_STEP_SUMMARY"
+          fi
