@@ -41,11 +41,10 @@ export function TablePager({ page, pageSize, total, onPageChange, onPageSizeChan
       <div className="flex items-center gap-2 text-sm text-muted-foreground md:justify-self-center">
         <span>Per page</span>
         <Select
-          items={PAGE_SIZES.map((n) => ({ value: String(n), label: String(n) }))}
           value={String(pageSize)}
           onValueChange={(v) => { onPageSizeChange(Number(v)); onPageChange(1); }}
         >
-          <SelectTrigger size="sm" className="w-20"><SelectValue /></SelectTrigger>
+          <SelectTrigger size="sm" className="w-20"><SelectValue>{String(pageSize)}</SelectValue></SelectTrigger>
           <SelectContent>
             {PAGE_SIZES.map((n) => <SelectItem key={n} value={String(n)}>{n}</SelectItem>)}
           </SelectContent>

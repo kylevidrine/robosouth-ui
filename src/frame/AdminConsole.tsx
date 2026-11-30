@@ -4,7 +4,7 @@
 // The app's server decides who is an administrator (GET /api/auth/me returns isAdmin) and protects every
 // /api/admin/* route; nothing here is trusted by the server.
 // children: optional extra cards an app wants above the Users list (the Accountant puts its scan limit there).
-// Stock shadcn components of each app: Avatar, Button, Card, DropdownMenu, Input, Label, Separator, Spinner, sonner.
+// Stock shadcn components of each app: Avatar, Button, Card, DropdownMenu, Input, Separator, Spinner, sonner.
 import React, { useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 import { LogOut } from 'lucide-react';
@@ -20,28 +20,60 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { Input } from '@/components/ui/input';
-import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
 import { Spinner } from '@/components/ui/spinner';
 import { Toaster } from '@/components/ui/sonner';
 import { GoogleSignInButton } from '../SignInButtons';
+import { AuthPage, AuthError } from '../AuthPage';
+import { AppLogo } from '../AppLogo';
+import { AppLabel } from '../AppLabel';
+import { AppTagline } from '../AppTagline';
+import { OrDivider } from '../OrDivider';
+import { EmailForm } from '../EmailForm';
 import { AdminUsersTable } from './AdminUsersTable';
+import type { AdminTableOptions } from './AdminUsersTable';
+
+// Same look as the app's regular sign-in page. Every app passes the same values its own Login passes.
+// Colors are only for apps whose page is not on the shadcn theme yet (AMH purple, Sports navy).
+export interface AdminAuthLook {
+  logoSrc?: string;
+  logoAlt?: string;
+  logoBordered?: boolean;
+  background?: string;
+  labelColor?: string;
+  taglineColor?: string;
+  dividerLineColor?: string;
+  dividerTextColor?: string;
+  errorColor?: string;
+  onDarkPage?: boolean;
+  buttonColor?: string;
+  buttonTextColor?: string;
+  outlineColor?: string;
+  textColor?: string;
+}
 
 interface AdminConsoleProps {
+  auth?: AdminAuthLook;
   appName: string;
   // Where the app keeps the sign-in token (the same key its customer app uses).
   tokenKey: string;
   // The icon shown on the sign-in card.
   logo: ReactNode;
-  children?: ReactNode;
+  // Where the "Back to home" and "Go to the app" buttons go. Defaults to the home page.
+  homeHref?: string;
+  // Where the app's sign-in routes live (/email-login, /url, /me, /logout). Default /api/auth. An app whose customer sign-in already uses
+  // those addresses gives the admin routes their own base (for example /api/admin/auth).
+  apiBase?: string;
+  // Optional changes to the Users list for apps whose accounts need more than the standard columns.
+  table?: AdminTableOptions;
+  // Extra cards above the Users list. Either the cards, or a function that receives authFetch (adds the sign-in token) for cards that call the app's server.
+  children?: ReactNode | ((ctx: { authFetch: (input: string, init?: RequestInit) => Promise<Response> }) => ReactNode);
 }
 
 const initials = (name: string) => name.split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
 type Me = { email: string; name: string; picture: string } | null;
 
-export function AdminConsole({ appName, tokenKey, logo, children }: AdminConsoleProps) {
+export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', apiBase = '/api/auth', table, children }: AdminConsoleProps) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<Me>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -59,7 +91,7 @@ export function AdminConsole({ appName, tokenKey, logo, children }: AdminConsole
 
   const loadMe = React.useCallback(async () => {
     try {
-      const r = await authFetch('/api/auth/me');
+      const r = await authFetch(`${apiBase}/me`);
       const data = await r.json();
       setUser(data.user ?? null);
       setIsAdmin(!!data.isAdmin);
@@ -67,7 +99,7 @@ export function AdminConsole({ appName, tokenKey, logo, children }: AdminConsole
       setUser(null);
       setIsAdmin(false);
     }
-  }, [authFetch]);
+  }, [authFetch, apiBase]);
 
   useEffect(() => {
     void loadMe().finally(() => setReady(true));
@@ -75,7 +107,7 @@ export function AdminConsole({ appName, tokenKey, logo, children }: AdminConsole
 
   const signOut = () => {
     const token = localStorage.getItem(tokenKey);
-    if (token) void fetch('/api/auth/logout', { method: 'POST', headers: { Authorization: `Bearer ${token}` }, keepalive: true }).catch(() => {});
+    if (token) void fetch(`${apiBase}/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, keepalive: true }).catch(() => {});
     localStorage.removeItem(tokenKey);
     setUser(null);
     setIsAdmin(false);
@@ -87,7 +119,7 @@ export function AdminConsole({ appName, tokenKey, logo, children }: AdminConsole
     setError('');
     setBusy(true);
     try {
-      const response = await fetch('/api/auth/email-login', {
+      const response = await fetch(`${apiBase}/email-login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -107,7 +139,7 @@ export function AdminConsole({ appName, tokenKey, logo, children }: AdminConsole
     const popup = window.open('', 'google-oauth', 'width=500,height=650');
     if (!popup) { setError('Your browser blocked the sign-in window.'); return; }
     try {
-      const response = await fetch('/api/auth/url');
+      const response = await fetch(`${apiBase}/url`);
       const data = await response.json();
       if (!response.ok) { popup.close(); setError(data.error || 'Something went wrong.'); return; }
       popup.location.href = data.url;
@@ -142,39 +174,44 @@ export function AdminConsole({ appName, tokenKey, logo, children }: AdminConsole
 
   if (!user) {
     return (
-      <div className="grid min-h-dvh place-items-center overflow-y-auto bg-background p-4">
-        <div className="w-full max-w-sm">
-          <Card>
-            <CardHeader className="justify-items-center text-center">
-              <Avatar className="mx-auto">
-                <AvatarFallback>{logo}</AvatarFallback>
-              </Avatar>
-              <CardTitle>Admin</CardTitle>
-              <CardDescription>Sign in to the {appName} admin console.</CardDescription>
-            </CardHeader>
-            <CardContent className="space-y-5">
-              <form onSubmit={submit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="adminEmail">Email</Label>
-                  <Input id="adminEmail" type="email" autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-                </div>
-                <div className="space-y-2">
-                  <Label htmlFor="adminPassword">Password</Label>
-                  <Input id="adminPassword" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} required />
-                </div>
-                {error && <p className="text-sm text-destructive">{error}</p>}
-                <Button type="submit" className="w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</Button>
-              </form>
-              <div className="flex items-center gap-3">
-                <Separator className="flex-1" />
-                <span className="text-muted-foreground">OR</span>
-                <Separator className="flex-1" />
-              </div>
-              <GoogleSignInButton onClick={() => void google()} />
-            </CardContent>
-          </Card>
-        </div>
-      </div>
+      <AuthPage background={auth?.background}>
+        {auth?.logoSrc ? (
+          <AppLogo src={auth.logoSrc} alt={auth.logoAlt ?? appName} bordered={auth.logoBordered} />
+        ) : (
+          <div className="size-56 rounded-3xl mb-6 border-2 border-border bg-card flex items-center justify-center [&_svg]:size-28 [&_svg]:text-primary">
+            {logo}
+          </div>
+        )}
+        <AppLabel color={auth?.labelColor}>{appName}</AppLabel>
+        <AppTagline color={auth?.taglineColor}>Sign in to the {appName} admin console.</AppTagline>
+
+        <EmailForm
+          mode="signin"
+          values={{ name: '', email, password }}
+          onChange={(field, value) => { if (field === 'email') setEmail(value); else if (field === 'password') setPassword(value); }}
+          onSubmit={submit}
+          busy={busy}
+          onDarkPage={auth?.onDarkPage}
+          buttonColor={auth?.buttonColor}
+          buttonTextColor={auth?.buttonTextColor}
+        />
+
+        <OrDivider lineColor={auth?.dividerLineColor} textColor={auth?.dividerTextColor} />
+
+        <GoogleSignInButton onClick={() => void google()} disabled={busy} />
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          className="w-full h-12 text-base font-bold mb-3"
+          style={auth?.outlineColor ? { borderColor: auth.outlineColor, borderWidth: 2, backgroundColor: 'transparent', color: auth.textColor } : undefined}
+          onClick={() => { window.location.href = homeHref; }}
+        >
+          Back to home
+        </Button>
+
+        <AuthError message={error} color={auth?.errorColor} />
+      </AuthPage>
     );
   }
 
@@ -188,7 +225,7 @@ export function AdminConsole({ appName, tokenKey, logo, children }: AdminConsole
               <CardDescription>This account does not have admin access</CardDescription>
             </CardHeader>
             <CardContent className="space-y-3">
-              <Button className="w-full" render={<a href="/" />} nativeButton={false}>Go to the app</Button>
+              <Button className="w-full" onClick={() => { window.location.href = homeHref; }}>Go to the app</Button>
               <Button type="button" variant="outline" className="w-full" onClick={signOut}>Sign out</Button>
             </CardContent>
           </Card>
@@ -222,8 +259,8 @@ export function AdminConsole({ appName, tokenKey, logo, children }: AdminConsole
           </DropdownMenuContent>
         </DropdownMenu>
       </header>
-      {children && <div className="px-4 pt-4">{children}</div>}
-      <AdminUsersTable authFetch={authFetch} currentEmail={user.email} />
+      {children && <div className="px-4 pt-4">{typeof children === 'function' ? children({ authFetch }) : children}</div>}
+      <AdminUsersTable authFetch={authFetch} currentEmail={user.email} options={table} />
       <Toaster />
     </div>
   );

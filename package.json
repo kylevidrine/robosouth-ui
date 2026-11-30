@@ -8,7 +8,8 @@
   "exports": {
     ".": "./src/index.ts",
     "./frame": "./src/frame/index.ts",
-    "./payments": "./src/payments/index.ts"
+    "./payments": "./src/payments/index.ts",
+    "./admin": "./src/admin.ts"
   },
   "files": [
     "src"
