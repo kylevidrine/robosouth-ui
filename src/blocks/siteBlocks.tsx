@@ -17,11 +17,13 @@ import { createContactFormBlock, type ContactFormProps, type ContactFormSubmit }
 import { embeddedFormBlock, type EmbeddedFormProps } from './EmbeddedForm';
 
 export type SiteBlockProps = {
-  Hero: { imageUrl: string; alt: string; title: string; subtitle: string };
+  // dimPicture and headingColor were added later: pages saved before them have no value, which means the original look.
+  Hero: { imageUrl: string; alt: string; title: string; subtitle: string; dimPicture?: boolean };
   AboutSection: {
     heading: string; paragraph1: string; paragraph2: string;
     button1Label: string; button1Link: string; button2Label: string; button2Link: string;
     imageUrl: string; imageAlt: string;
+    headingColor?: 'accent' | 'plain';
   };
   TextSection: { heading: string; paragraph1: string; paragraph2: string };
   Image: { imageUrl: string; alt: string };
@@ -68,14 +70,23 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
         alt: { type: 'text', label: 'Picture description' },
         title: { type: 'text', label: 'Title (optional)' },
         subtitle: { type: 'textarea', label: 'Subtitle (optional)' },
+        dimPicture: {
+          type: 'radio',
+          label: 'Dim picture',
+          options: [
+            { label: 'On (darker, fades at the bottom)', value: true },
+            { label: 'Off (full brightness)', value: false },
+          ],
+        },
       },
-      defaultProps: { imageUrl: '', alt: '', title: '', subtitle: '' },
-      render: ({ imageUrl, alt, title, subtitle, puck }) => {
+      defaultProps: { imageUrl: '', alt: '', title: '', subtitle: '', dimPicture: true },
+      render: ({ imageUrl, alt, title, subtitle, dimPicture, puck }) => {
+        const dim = dimPicture !== false;
         if (!imageUrl && !title && !subtitle) return <EmptyHint isEditing={puck.isEditing} text="Hero picture: add a picture and title in the panel on the right." />;
         return (
           <div className="relative rounded-[40px] overflow-hidden h-[500px] md:h-[700px] border border-white/5 shadow-2xl bg-neutral-950">
-            {imageUrl && <img src={imageUrl} alt={alt} className="w-full h-full object-contain brightness-[70%] contrast-110" />}
-            <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-transparent"></div>
+            {imageUrl && <img src={imageUrl} alt={alt} className={dim ? 'w-full h-full object-contain brightness-[70%] contrast-110' : 'w-full h-full object-contain'} />}
+            {dim && <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-transparent"></div>}
             {(title || subtitle) && (
               <div className="absolute bottom-0 left-0 right-0 p-8 md:p-12 space-y-3">
                 {title && <h1 className="text-4xl md:text-6xl font-header text-brand-gold uppercase tracking-tighter italic">{title}</h1>}
@@ -90,6 +101,14 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
       label: 'Text with buttons and picture',
       fields: {
         heading: { type: 'text', label: 'Heading' },
+        headingColor: {
+          type: 'radio',
+          label: 'Heading color',
+          options: [
+            { label: 'Site accent color', value: 'accent' },
+            { label: 'Plain text color', value: 'plain' },
+          ],
+        },
         paragraph1: { type: 'textarea', label: 'First paragraph' },
         paragraph2: { type: 'textarea', label: 'Second paragraph' },
         button1Label: { type: 'text', label: 'First button text' },
@@ -99,14 +118,14 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
         imageUrl: imageField('Side picture (optional)', media),
         imageAlt: { type: 'text', label: 'Side picture description' },
       },
-      defaultProps: { heading: '', paragraph1: '', paragraph2: '', button1Label: '', button1Link: '', button2Label: '', button2Link: '', imageUrl: '', imageAlt: '' },
-      render: ({ heading, paragraph1, paragraph2, button1Label, button1Link, button2Label, button2Link, imageUrl, imageAlt, puck }) => {
+      defaultProps: { heading: '', paragraph1: '', paragraph2: '', button1Label: '', button1Link: '', button2Label: '', button2Link: '', imageUrl: '', imageAlt: '', headingColor: 'accent' },
+      render: ({ heading, headingColor, paragraph1, paragraph2, button1Label, button1Link, button2Label, button2Link, imageUrl, imageAlt, puck }) => {
         if (!heading && !paragraph1 && !paragraph2) return <EmptyHint isEditing={puck.isEditing} text="Text with buttons: add a heading and text in the panel on the right." />;
         const showButtons = (button1Label && button1Link) || (button2Label && button2Link);
         return (
           <div className="grid lg:grid-cols-2 gap-20 items-center px-4">
             <div className="space-y-8">
-              {heading && <h2 className="text-5xl font-header text-brand-gold uppercase tracking-tighter italic">{heading}</h2>}
+              {heading && <h2 className={headingColor === 'plain' ? 'text-5xl font-header text-foreground uppercase tracking-tighter italic' : 'text-5xl font-header text-brand-gold uppercase tracking-tighter italic'}>{heading}</h2>}
               {paragraph1 && <p className="text-xl text-stone-400 leading-relaxed font-light">{paragraph1}</p>}
               {paragraph2 && <p className="text-lg text-stone-500 leading-relaxed font-light">{paragraph2}</p>}
               {showButtons && (
