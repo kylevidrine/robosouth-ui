@@ -3,7 +3,7 @@
 // app without a website editor does not install. Each website passes its own Puck blocks, title bar config and server calls.
 export { EditorShell } from './EditorShell';
 export { EditorPageList } from './EditorPageList';
-export type { EditorPageSummary } from './EditorPageList';
+export type { EditorPageSummary, SiteFeatures } from './EditorPageList';
 export { PuckEditor } from './PuckEditor';
 export { FlyerUploadForm } from './FlyerUploadForm';
 export type { FlyerUpload } from './FlyerUploadForm';
