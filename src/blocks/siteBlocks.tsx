@@ -25,7 +25,7 @@ export type SiteBlockProps = {
   };
   TextSection: { heading: string; paragraph1: string; paragraph2: string };
   Image: { imageUrl: string; alt: string };
-  Calendar: Record<string, never>;
+  Calendar: { title: string };
   Gallery: Record<string, never>;
   ContactForm: ContactFormProps;
   EmbeddedForm: EmbeddedFormProps;
@@ -38,8 +38,9 @@ export interface SiteBlocksOptions {
   EditorFrame: ComponentType<{ children: ReactNode }>;
   // Upload and choose pictures through the site's own server.
   media: MediaLibrary;
-  // The site's live sections; a block is offered only when the site passes it.
-  Calendar?: ComponentType;
+  // The site's live sections; a block is offered only when the site passes it. The events calendar gets the block's
+  // page title (empty = no title) and shows it above the calendar in the site's own heading style.
+  Calendar?: ComponentType<{ title: string }>;
   Gallery?: ComponentType;
   // How the site sends a contact form message; the Contact form block is offered only when the site passes it.
   submitContact?: ContactFormSubmit;
@@ -158,7 +159,12 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, Gallery, 
     },
     EmbeddedForm: embeddedFormBlock,
   };
-  if (Calendar) components.Calendar = { label: 'Events calendar', fields: {}, render: () => <Calendar /> };
+  if (Calendar) components.Calendar = {
+    label: 'Events calendar',
+    fields: { title: { type: 'text', label: 'Title above the calendar (optional)' } },
+    defaultProps: { title: '' },
+    render: ({ title }) => <Calendar title={title} />,
+  };
   if (Gallery) components.Gallery = { label: 'Flyers and photos', fields: {}, render: () => <Gallery /> };
   if (submitContact) components.ContactForm = createContactFormBlock(submitContact);
 
