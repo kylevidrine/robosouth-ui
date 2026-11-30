@@ -9,7 +9,11 @@
     ".": "./src/index.ts",
     "./frame": "./src/frame/index.ts",
     "./payments": "./src/payments/index.ts",
-    "./admin": "./src/admin.ts"
+    "./admin": "./src/admin.ts",
+    "./accounts": {
+      "types": "./src/accounts.d.ts",
+      "default": "./src/accounts.js"
+    }
   },
   "files": [
     "src"

@@ -7,6 +7,7 @@ This is a shared component library (@robosouth/ui), not an app. Several apps imp
 - App frame, pages, tables, forms and admin pieces live in src/frame and are exported from src/frame/index.ts.
 - Export every new piece (and its exported types) from the matching index.ts.
 - Write TypeScript only: one .tsx file per piece, named after the exported component. Hooks may be .ts.
+- Only exception: src/accounts.js (with accounts.d.ts) stays plain JavaScript because app servers running in plain Node import it.
 - Start each file with a header comment in the existing style: what the piece is, how it behaves on phone and desktop, and which shadcn components it uses.
 - Do not change any existing piece unless asked.
 
