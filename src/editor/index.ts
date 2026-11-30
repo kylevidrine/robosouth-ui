@@ -5,3 +5,5 @@ export { EditorShell } from './EditorShell';
 export { EditorPageList } from './EditorPageList';
 export type { EditorPageSummary } from './EditorPageList';
 export { PuckEditor } from './PuckEditor';
+export { FlyerUploadForm } from './FlyerUploadForm';
+export type { FlyerUpload } from './FlyerUploadForm';
