@@ -1,13 +1,14 @@
 // The shared Sales tax page: Stripe's own screens for a company's sales tax, its tax settings (head office address,
 // default product tax code, whether prices include tax) and its tax registrations (the states where it collects tax).
-// Stripe Tax uses these to work out the tax on each sale. Phone: one column of full-width cards. Desktop: a centered
-// column. Stock shadcn Card and Button. Needs @stripe/connect-js and @stripe/react-connect-js in the app. Takes the
+// Stripe Tax uses these to work out the tax on each sale. Phone: one column of full-width cards. Desktop: one
+// left-aligned column, same as The Bar App. Stock shadcn Card and Button. Needs @stripe/connect-js and @stripe/react-connect-js in the app. Takes the
 // app's functions (the same ones the Payments page uses) as props; never fetches on its own and never names an app.
 import { useEffect, useMemo, useState } from 'react';
 import { ConnectComponentsProvider, ConnectNotificationBanner, ConnectTaxRegistrations, ConnectTaxSettings } from '@stripe/react-connect-js';
 import { loadConnectAndInitialize } from '@stripe/connect-js';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Badge } from '@/components/ui/badge';
 import type { PaymentsApi, PaymentsStatus } from './PaymentsPage';
 import { stripeAppearance } from './StripeConnectSection';
 
@@ -24,20 +25,14 @@ function TaxScreens({ publishableKey, getClientSecret }: { publishableKey: strin
   );
   return (
     <ConnectComponentsProvider connectInstance={connectInstance}>
-      <div className="space-y-4">
+      <div className="space-y-6">
         <ConnectNotificationBanner />
         <Card>
-          <CardHeader>
-            <CardTitle>Sales tax settings</CardTitle>
-            <CardDescription>Your business address and how your services are taxed.</CardDescription>
-          </CardHeader>
+          <CardHeader><CardTitle>Sales tax settings</CardTitle></CardHeader>
           <CardContent><ConnectTaxSettings /></CardContent>
         </Card>
         <Card>
-          <CardHeader>
-            <CardTitle>Sales tax registrations</CardTitle>
-            <CardDescription>The states where you are registered to collect sales tax.</CardDescription>
-          </CardHeader>
+          <CardHeader><CardTitle>Sales tax registrations</CardTitle></CardHeader>
           <CardContent><ConnectTaxRegistrations /></CardContent>
         </Card>
       </div>
@@ -73,11 +68,16 @@ export function SalesTaxPage({ api, onOpenPayments, title = 'Sales tax', descrip
         : 'Connect your Stripe account on the Payments page first. Sales tax is set up there once Stripe is ready.';
 
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        <p className="text-sm text-muted-foreground">{description}</p>
+    <div className="max-w-4xl p-4 sm:p-8">
+      {/* Same header and box layout as The Bar App's pages. */}
+      <div className="mb-8 flex items-start justify-between gap-4">
+        <div>
+          <h1>{title}</h1>
+          <p className="mt-1 text-muted-foreground">{description}</p>
+        </div>
+        {status?.chosen && status.provider === 'stripe' && status.mode === 'test' && <Badge variant="secondary">Test mode</Badge>}
       </div>
+      <div className="space-y-6">
       {error && <p className="text-sm text-destructive">{error}</p>}
       {!status && !error && <p className="text-sm text-muted-foreground">Loading...</p>}
 
@@ -94,6 +94,7 @@ export function SalesTaxPage({ api, onOpenPayments, title = 'Sales tax', descrip
       )}
 
       {ready && publishableKey && <TaxScreens publishableKey={publishableKey} getClientSecret={api.getStripeClientSecret} />}
+      </div>
     </div>
   );
 }

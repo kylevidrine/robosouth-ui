@@ -135,10 +135,12 @@ function RecentPayments({ summary }: { summary: PaymentsSummary }) {
   );
 }
 
-export function PaymentsPage({ api, title = 'Payments', description = 'Take card payments from your customers into your own account.', squareResult }: {
+export function PaymentsPage({ api, title = 'Payments', description = 'Take card payments from your customers into your own account.', stripeDescription = 'Connect your Stripe account, then check your balance, payouts and bank account.', squareResult }: {
   api: PaymentsApi;
   title?: string;
   description?: string;
+  // The subtitle once Stripe is the chosen service (same wording as The Bar App).
+  stripeDescription?: string;
   // Set by the app from the address Square sends the person back to ("connected" or "error"); shown once.
   squareResult?: 'connected' | 'error' | null;
 }) {
@@ -172,8 +174,8 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
     api.getStripeConfig().then((c) => setPublishableKey(c.publishableKey)).catch((e) => setError(message(e, 'Could not load Stripe.')));
   }, [api, provider, status?.paused, publishableKey]);
 
-  // Recent payments once the account can take payments.
-  const ready = (provider === 'stripe' && status?.stripe?.chargesEnabled) || (provider === 'square' && status?.square?.connected);
+  // Square: recent payments once connected (Stripe shows its own balance and payouts screens).
+  const ready = provider === 'square' && Boolean(status?.square?.connected);
   useEffect(() => {
     if (!ready) return;
     api.getSummary().then(setSummary).catch((e) => setError(message(e, 'Could not load your payments.')));
@@ -187,12 +189,30 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
   const choose = (p: PaymentProvider, m: PaymentMode) => run(async () => { await api.chooseProvider(p, m); setPublishableKey(null); setChanging(false); await refresh(); }, 'Could not save your choice.');
   const setPaused = async (paused: boolean) => { try { await api.setPaused(paused); await refresh(); toast.success(paused ? 'Payments disconnected.' : 'Payments reconnected.'); } catch (e) { toast.error(message(e, 'Could not update your payments.')); } };
 
+  const stripeDone = Boolean(status?.stripe?.chargesEnabled);
+  const stripeBadge = provider !== 'stripe' || !status ? null
+    : status.paused ? <Badge variant="outline">Stripe disconnected</Badge>
+      : stripeDone ? <Badge>Stripe connected</Badge>
+        : status.stripe?.detailsSubmitted ? <Badge variant="secondary">Stripe is reviewing your account</Badge>
+          : <Badge variant="outline">Setup not finished</Badge>;
+
+  // Same layout as The Bar App's Payments page: title and subtitle with the Stripe badge on the right, then Stripe's
+  // notification banner, Balance, Payouts, Bank account, Sales tax settings and Sales tax registrations, one box each.
   return (
-    <div className="mx-auto max-w-4xl space-y-6 p-4 sm:p-8">
-      <div>
-        <h1 className="text-2xl font-semibold">{title}</h1>
-        <p className="text-sm text-muted-foreground">{description}</p>
+    <div className="max-w-4xl p-4 sm:p-8">
+      <div className="mb-8 flex items-start justify-between gap-4">
+        <div>
+          <h1>{title}</h1>
+          <p className="mt-1 text-muted-foreground">{provider === 'stripe' && !changing ? stripeDescription : description}</p>
+        </div>
+        {status?.chosen && !changing && provider && (
+          <div className="flex flex-wrap justify-end gap-2">
+            {status.mode === 'test' && <Badge variant="secondary">Test mode</Badge>}
+            {stripeBadge}
+          </div>
+        )}
       </div>
+      <div className="space-y-6">
       {error && <p className="text-sm text-destructive">{error}</p>}
       {!status && !error && <p className="text-sm text-muted-foreground">Loading...</p>}
 
@@ -206,29 +226,50 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
         </Card>
       )}
 
-      {status?.chosen && (!changing || sharedTest) && provider && (
+      {status?.chosen && (!changing || sharedTest) && provider === 'stripe' && (
+        <>
+          {!status.paused && publishableKey && (
+            <StripeConnectSection
+              publishableKey={publishableKey}
+              getClientSecret={api.getStripeClientSecret}
+              chargesEnabled={stripeDone}
+              onExit={() => void refresh()}
+            />
+          )}
+          {!sharedTest && !hasAccount && (
+            <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setChanging(true)}>Change payment service</Button>
+          )}
+          {!sharedTest && hasAccount && (
+            <Card>
+              <CardHeader><CardTitle>Online payments</CardTitle></CardHeader>
+              <CardContent><StripeConnectToggle providerName="Stripe" paused={Boolean(status.paused)} onSetPaused={setPaused} /></CardContent>
+            </Card>
+          )}
+        </>
+      )}
+
+      {status?.chosen && !changing && provider === 'square' && (
         <>
           <Card>
             <CardHeader>
               <CardTitle className="flex flex-wrap items-center gap-2">
                 {NAMES[provider]}
-                <Badge variant={status.mode === 'live' ? 'default' : 'secondary'}>{status.mode === 'live' ? 'Live' : 'Test mode'}</Badge>
                 {status.paused && <Badge variant="outline">Disconnected</Badge>}
               </CardTitle>
               <CardDescription>{status.mode === 'test' ? 'Nothing you do here moves real money.' : 'Payments here move real money.'}</CardDescription>
             </CardHeader>
             <CardContent className="space-y-4">
               {hasAccount && <StripeConnectToggle providerName={NAMES[provider]} paused={Boolean(status.paused)} onSetPaused={setPaused} />}
-              {!hasAccount && !sharedTest && (
+              {!hasAccount && (
                 <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setChanging(true)}>Change payment service</Button>
               )}
-              {provider === 'square' && !status.square?.connected && (
+              {!status.square?.connected && (
                 <div className="space-y-2">
                   <p className="text-sm text-muted-foreground">Connect your own Square account so customers can pay you online.</p>
                   <Button type="button" className="w-full sm:w-auto" disabled={busy} onClick={() => void run(async () => { window.location.href = (await api.startSquare()).url; }, 'Could not start the Square connection.')}>Connect with Square</Button>
                 </div>
               )}
-              {provider === 'square' && status.square?.connected && (
+              {status.square?.connected && (
                 <>
                   <p className="text-sm text-muted-foreground">Square is connected.</p>
                   <Button type="button" variant="outline" className="w-full sm:w-auto" disabled={busy} onClick={() => setConfirmSquare(true)}>Remove Square connection</Button>
@@ -236,15 +277,6 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
               )}
             </CardContent>
           </Card>
-
-          {provider === 'stripe' && !status.paused && publishableKey && (
-            <StripeConnectSection
-              publishableKey={publishableKey}
-              getClientSecret={api.getStripeClientSecret}
-              chargesEnabled={Boolean(status.stripe?.chargesEnabled)}
-              onExit={() => void refresh()}
-            />
-          )}
 
           {summary && ready && !status.paused && (
             <Card>
@@ -265,6 +297,7 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
           )}
         </>
       )}
+      </div>
 
       <AlertDialog open={confirmSquare} onOpenChange={setConfirmSquare}>
         <AlertDialogContent>

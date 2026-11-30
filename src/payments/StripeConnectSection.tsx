@@ -39,6 +39,18 @@ export function stripeAppearance() {
     const value = themeColor(variable);
     if (value) variables[name] = value;
   }
+  // Corner rounding and font also come from the app's theme (--radius and the page font), like The Bar App's screens.
+  try {
+    const radius = getComputedStyle(document.documentElement).getPropertyValue('--radius').trim();
+    const probe = document.createElement('div');
+    probe.style.width = radius || '0';
+    document.body.appendChild(probe);
+    const px = getComputedStyle(probe).width;
+    document.body.removeChild(probe);
+    if (radius && px.endsWith('px')) variables.borderRadius = px;
+    const font = getComputedStyle(document.body).fontFamily;
+    if (font) variables.fontFamily = font;
+  } catch { /* left to Stripe */ }
   return { overlays: 'dialog' as const, variables };
 }
 
@@ -56,9 +68,11 @@ export function StripeConnectSection({ publishableKey, getClientSecret, chargesE
   );
   return (
     <ConnectComponentsProvider connectInstance={connectInstance}>
-      <div className="space-y-4">
+      <div className="space-y-6">
         <ConnectNotificationBanner />
-        {!chargesEnabled && <ConnectAccountOnboarding onExit={onExit} />}
+        {!chargesEnabled && (
+          <Card><CardHeader><CardTitle>Set up Stripe</CardTitle></CardHeader><CardContent><ConnectAccountOnboarding onExit={onExit} /></CardContent></Card>
+        )}
         {chargesEnabled && (
           <>
             <Card><CardHeader><CardTitle>Balance</CardTitle></CardHeader><CardContent><ConnectBalances /></CardContent></Card>
