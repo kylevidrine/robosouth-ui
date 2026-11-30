@@ -10,6 +10,7 @@
     "./frame": "./src/frame/index.ts",
     "./payments": "./src/payments/index.ts",
     "./editor": "./src/editor/index.ts",
+    "./blocks": "./src/blocks/index.ts",
     "./admin": "./src/admin.ts",
     "./accounts": {
       "types": "./src/accounts.d.ts",

@@ -4,6 +4,7 @@ This is a shared component library (@robosouth/ui), not an app. Several apps imp
 
 ## Where pieces go
 - Sign-in pieces live in src and are exported from src/index.ts.
+- The website editor screen lives in src/editor; the website editor's blocks, picture picker and site header config live in src/blocks (exported as ./blocks).
 - App frame, pages, tables, forms and admin pieces live in src/frame and are exported from src/frame/index.ts.
 - Export every new piece (and its exported types) from the matching index.ts.
 - Write TypeScript only: one .tsx file per piece, named after the exported component. Hooks may be .ts.
@@ -25,7 +26,7 @@ This is a shared component library (@robosouth/ui), not an app. Several apps imp
 - Use only shadcn theme variables through semantic classes: bg-background, bg-card, text-muted-foreground, bg-primary, border, text-destructive, bg-sidebar, and so on.
 - Never hard-code colors: no hex, no rgb, no palette classes such as bg-green-600, no inline color styles.
 - Never add CSS files or custom variables.
-- The only exception is the official Apple and Google brand buttons in src/SignInButtons.tsx.
+- The only exceptions are the official Apple and Google brand buttons in src/SignInButtons.tsx, and the website template blocks in src/blocks/siteBlocks.tsx, which draw the template websites' own look (font-header, brand-gold, stone shades) that every template site defines in its index.css.
 
 ## Props only
 - A piece takes props and callbacks. No data fetching, no storage, no app-specific logic.

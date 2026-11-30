@@ -1,0 +1,166 @@
+// The blocks a website owner can drag onto a page in the visual editor (/edit), shared by every website built from
+// the website template: hero picture, text section with buttons and side picture, text section, picture, and the
+// site's own live sections (events calendar, flyers and photos) when the site has them. Phone and desktop: each
+// block's own responsive layout (stacked on phone, two columns on large screens). No shadcn components in the blocks;
+// picture fields use ImagePicker (stock shadcn Button, Input, Dialog).
+// Look: the website template's own look (font-header, brand-gold and the stone text shades), which every template
+// site defines in its index.css. This is the website template's design, not app chrome, so it is the one place in
+// this package where those classes are used (like the brand buttons in SignInButtons.tsx).
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, Gallery): never rename them.
+// Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
+// and the live sections. Never fetches on its own.
+import type { ComponentType, ReactNode } from 'react';
+import type { Config } from '@puckeditor/core';
+import { imageField, type MediaLibrary } from './ImagePicker';
+
+export type SiteBlockProps = {
+  Hero: { imageUrl: string; alt: string; title: string; subtitle: string };
+  AboutSection: {
+    heading: string; paragraph1: string; paragraph2: string;
+    button1Label: string; button1Link: string; button2Label: string; button2Link: string;
+    imageUrl: string; imageAlt: string;
+  };
+  TextSection: { heading: string; paragraph1: string; paragraph2: string };
+  Image: { imageUrl: string; alt: string };
+  Calendar: Record<string, never>;
+  Gallery: Record<string, never>;
+};
+
+export interface SiteBlocksOptions {
+  // The site's link to one of its own pages (for example react-router's Link).
+  Link: ComponentType<{ to: string; className: string; children: ReactNode }>;
+  // Wraps the page inside the editor's preview only (the site's real title bar and footer), so editing looks like the live site.
+  EditorFrame: ComponentType<{ children: ReactNode }>;
+  // Upload and choose pictures through the site's own server.
+  media: MediaLibrary;
+  // The site's live sections; a block is offered only when the site passes it.
+  Calendar?: ComponentType;
+  Gallery?: ComponentType;
+}
+
+// Shown only inside the editor when a block has nothing filled in yet, so the owner can see and click it.
+function EmptyHint({ isEditing, text }: { isEditing: boolean; text: string }) {
+  if (!isEditing) return null;
+  return <div className="rounded-2xl border border-dashed border-stone-600 p-8 text-center text-stone-400">{text}</div>;
+}
+
+export function createSiteBlocks({ Link, EditorFrame, media, Calendar, Gallery }: SiteBlocksOptions): Config<SiteBlockProps> {
+  const components: Partial<Config<SiteBlockProps>['components']> = {
+    Hero: {
+      label: 'Hero picture',
+      fields: {
+        imageUrl: imageField('Picture', media),
+        alt: { type: 'text', label: 'Picture description' },
+        title: { type: 'text', label: 'Title (optional)' },
+        subtitle: { type: 'textarea', label: 'Subtitle (optional)' },
+      },
+      defaultProps: { imageUrl: '', alt: '', title: '', subtitle: '' },
+      render: ({ imageUrl, alt, title, subtitle, puck }) => {
+        if (!imageUrl && !title && !subtitle) return <EmptyHint isEditing={puck.isEditing} text="Hero picture: add a picture and title in the panel on the right." />;
+        return (
+          <div className="relative rounded-[40px] overflow-hidden h-[500px] md:h-[700px] border border-white/5 shadow-2xl bg-neutral-950">
+            {imageUrl && <img src={imageUrl} alt={alt} className="w-full h-full object-contain brightness-[70%] contrast-110" />}
+            <div className="absolute inset-0 bg-gradient-to-t from-neutral-950 via-neutral-950/20 to-transparent"></div>
+            {(title || subtitle) && (
+              <div className="absolute bottom-0 left-0 right-0 p-8 md:p-12 space-y-3">
+                {title && <h1 className="text-4xl md:text-6xl font-header text-brand-gold uppercase tracking-tighter italic">{title}</h1>}
+                {subtitle && <p className="text-lg md:text-xl text-stone-300 font-light">{subtitle}</p>}
+              </div>
+            )}
+          </div>
+        );
+      },
+    },
+    AboutSection: {
+      label: 'Text with buttons and picture',
+      fields: {
+        heading: { type: 'text', label: 'Heading' },
+        paragraph1: { type: 'textarea', label: 'First paragraph' },
+        paragraph2: { type: 'textarea', label: 'Second paragraph' },
+        button1Label: { type: 'text', label: 'First button text' },
+        button1Link: { type: 'text', label: 'First button link (page address, like /contact)' },
+        button2Label: { type: 'text', label: 'Second button text' },
+        button2Link: { type: 'text', label: 'Second button link (page address, like /contact)' },
+        imageUrl: imageField('Side picture (optional)', media),
+        imageAlt: { type: 'text', label: 'Side picture description' },
+      },
+      defaultProps: { heading: '', paragraph1: '', paragraph2: '', button1Label: '', button1Link: '', button2Label: '', button2Link: '', imageUrl: '', imageAlt: '' },
+      render: ({ heading, paragraph1, paragraph2, button1Label, button1Link, button2Label, button2Link, imageUrl, imageAlt, puck }) => {
+        if (!heading && !paragraph1 && !paragraph2) return <EmptyHint isEditing={puck.isEditing} text="Text with buttons: add a heading and text in the panel on the right." />;
+        const showButtons = (button1Label && button1Link) || (button2Label && button2Link);
+        return (
+          <div className="grid lg:grid-cols-2 gap-20 items-center px-4">
+            <div className="space-y-8">
+              {heading && <h2 className="text-5xl font-header text-brand-gold uppercase tracking-tighter italic">{heading}</h2>}
+              {paragraph1 && <p className="text-xl text-stone-400 leading-relaxed font-light">{paragraph1}</p>}
+              {paragraph2 && <p className="text-lg text-stone-500 leading-relaxed font-light">{paragraph2}</p>}
+              {showButtons && (
+                <div className="pt-8 flex flex-col sm:flex-row gap-8">
+                  {button1Label && button1Link && (
+                    <Link to={button1Link} className="bg-brand-gold text-neutral-950 font-header text-2xl py-5 px-12 uppercase tracking-widest hover:bg-stone-50 transition-all shadow-xl text-center rounded-full">
+                      {button1Label}
+                    </Link>
+                  )}
+                  {button2Label && button2Link && (
+                    <Link to={button2Link} className="border border-stone-700 text-stone-300 font-header text-2xl py-5 px-12 uppercase tracking-widest hover:border-brand-gold hover:text-brand-gold transition-all text-center rounded-full">
+                      {button2Label}
+                    </Link>
+                  )}
+                </div>
+              )}
+            </div>
+            {imageUrl && (
+              <div className="relative">
+                <img src={imageUrl} alt={imageAlt} className="rounded-[32px] shadow-2xl w-full h-auto border border-white/5" />
+              </div>
+            )}
+          </div>
+        );
+      },
+    },
+    TextSection: {
+      label: 'Text section',
+      fields: {
+        heading: { type: 'text', label: 'Heading' },
+        paragraph1: { type: 'textarea', label: 'First paragraph' },
+        paragraph2: { type: 'textarea', label: 'Second paragraph' },
+      },
+      defaultProps: { heading: '', paragraph1: '', paragraph2: '' },
+      render: ({ heading, paragraph1, paragraph2, puck }) => {
+        if (!heading && !paragraph1 && !paragraph2) return <EmptyHint isEditing={puck.isEditing} text="Text section: add a heading and text in the panel on the right." />;
+        return (
+          <div className="space-y-8 px-4">
+            {heading && <h2 className="text-5xl font-header text-brand-gold uppercase tracking-tighter italic">{heading}</h2>}
+            {paragraph1 && <p className="text-xl text-stone-400 leading-relaxed font-light whitespace-pre-line">{paragraph1}</p>}
+            {paragraph2 && <p className="text-lg text-stone-500 leading-relaxed font-light whitespace-pre-line">{paragraph2}</p>}
+          </div>
+        );
+      },
+    },
+    Image: {
+      label: 'Picture',
+      fields: {
+        imageUrl: imageField('Picture', media),
+        alt: { type: 'text', label: 'Picture description' },
+      },
+      defaultProps: { imageUrl: '', alt: '' },
+      render: ({ imageUrl, alt, puck }) => {
+        if (!imageUrl) return <EmptyHint isEditing={puck.isEditing} text="Picture: add a picture in the panel on the right." />;
+        return <img src={imageUrl} alt={alt} className="rounded-[32px] shadow-2xl w-full h-auto border border-white/5" />;
+      },
+    },
+  };
+  if (Calendar) components.Calendar = { label: 'Events calendar', fields: {}, render: () => <Calendar /> };
+  if (Gallery) components.Gallery = { label: 'Flyers and photos', fields: {}, render: () => <Gallery /> };
+
+  return {
+    root: {
+      render: ({ children, puck }) => {
+        // Puck puts the blocks inside its own wrapper, so the gap goes on that wrapper's children.
+        const blocks = <div className="*:space-y-24">{children}</div>;
+        return puck.isEditing ? <EditorFrame>{blocks}</EditorFrame> : blocks;
+      },
+    },
+    components: components as Config<SiteBlockProps>['components'],
+  };
+}

@@ -1,0 +1,56 @@
+// The visual editor's "Site header & footer" entry, shared by every website built from the website template: one
+// title bar block (site name + menu) shown inside the site's real frame, and the footer's credit line as the entry's
+// own settings (shown when nothing is selected). Phone and desktop: drawn by the site's own title bar and footer.
+// No shadcn components. The site passes its own title bar and frame components; this file holds the editor config.
+// The entry is saved as a reserved page named SITE_HEADER_SLUG (an underscore, which page names can never have).
+import type { ComponentType, ReactNode } from 'react';
+import type { Config } from '@puckeditor/core';
+
+export const SITE_HEADER_SLUG = '_site-header';
+
+export interface MenuItem { label: string; link: string }
+export interface FooterCredit { text: string; link: string }
+
+export type SiteHeaderProps = { SiteHeader: { siteName: string; menu: MenuItem[] } };
+export type SiteHeaderRootProps = { creditText: string; creditLink: string };
+
+export interface SiteHeaderOptions {
+  // The site's real title bar.
+  TitleBar: ComponentType<{ siteName: string; menu: MenuItem[] }>;
+  // The site's real page frame with the edited title bar in place and the edited footer credit line.
+  Frame: ComponentType<{ credit: FooterCredit; titleBar: ReactNode }>;
+}
+
+export function createSiteHeaderConfig({ TitleBar, Frame }: SiteHeaderOptions): Config<SiteHeaderProps, SiteHeaderRootProps> {
+  return {
+    root: {
+      label: 'Footer',
+      fields: {
+        creditText: { type: 'text', label: 'Credit text (bottom line of the footer)' },
+        creditLink: { type: 'text', label: 'Credit link (full web address, like https://example.com)' },
+      },
+      render: ({ creditText, creditLink, children }) => (
+        <Frame credit={{ text: creditText, link: creditLink }} titleBar={children} />
+      ),
+    },
+    components: {
+      SiteHeader: {
+        label: 'Title bar',
+        fields: {
+          siteName: { type: 'text', label: 'Site name' },
+          menu: {
+            type: 'array',
+            label: 'Menu',
+            getItemSummary: (item) => item.label || 'New menu item',
+            defaultItemProps: { label: '', link: '' },
+            arrayFields: {
+              label: { type: 'text', label: 'Label' },
+              link: { type: 'text', label: 'Link (page address, like /contact or /p/my-page)' },
+            },
+          },
+        },
+        render: ({ siteName, menu }) => <TitleBar siteName={siteName} menu={menu} />,
+      },
+    },
+  };
+}
