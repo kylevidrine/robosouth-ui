@@ -7,7 +7,7 @@
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the live sections. Never fetches on its own.
 import type { ComponentType, ReactNode } from 'react';
@@ -17,6 +17,7 @@ import { createContactFormBlock, type ContactFormProps, type ContactFormSubmit }
 import { embeddedFormBlock, type EmbeddedFormProps } from './EmbeddedForm';
 import { shareBlock, type ShareProps } from './Share';
 import { createAlbumsBlock, type AlbumsProps, type LoadAlbums } from './Albums';
+import { createShopBlock, type ShopProps, type ShopAdapter } from './Shop';
 import { createVideosBlock, type VideosProps, type LoadVideos } from './Videos';
 
 export type SiteBlockProps = {
@@ -38,6 +39,7 @@ export type SiteBlockProps = {
   ContactForm: ContactFormProps;
   EmbeddedForm: EmbeddedFormProps;
   Share: ShareProps;
+  Shop: ShopProps;
 };
 
 // The site's live week-at-a-glance listing (this week's events, one box per day) with a notes box after the days.
@@ -63,6 +65,8 @@ export interface SiteBlocksOptions {
   loadVideos?: LoadVideos;
   // How the site sends a contact form message; the Contact form block is offered only when the site passes it.
   submitContact?: ContactFormSubmit;
+  // The site's shop (products, layout choice, checkout); the Shop block is offered only when the site passes it.
+  shop?: ShopAdapter;
 }
 
 // Shown only inside the editor when a block has nothing filled in yet, so the owner can see and click it.
@@ -71,7 +75,7 @@ function EmptyHint({ isEditing, text }: { isEditing: boolean; text: string }) {
   return <div className="rounded-2xl border border-dashed border-theme-muted/50 p-8 text-center text-theme-muted">{text}</div>;
 }
 
-export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide, Gallery, loadAlbums, loadVideos, submitContact }: SiteBlocksOptions): Config<SiteBlockProps> {
+export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide, Gallery, loadAlbums, loadVideos, submitContact, shop }: SiteBlocksOptions): Config<SiteBlockProps> {
   const components: Partial<Config<SiteBlockProps>['components']> = {
     Hero: {
       label: 'Hero picture',
@@ -220,6 +224,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
   if (loadAlbums) components.Albums = createAlbumsBlock(loadAlbums);
   if (loadVideos) components.Videos = createVideosBlock(loadVideos);
   if (submitContact) components.ContactForm = createContactFormBlock(submitContact);
+  if (shop) components.Shop = createShopBlock(shop);
 
   return {
     root: {

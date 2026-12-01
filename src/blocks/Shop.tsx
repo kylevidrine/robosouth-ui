@@ -1,0 +1,154 @@
+// The "Shop" block for the website editor: the site's product list (grid of cards or one row per product) with a Buy
+// button that starts checkout. Products, the owner's chosen layout and checkout all come from the site's own adapter
+// (shop), so this package holds no site-specific fetching and never sees a secret: the site's server talks to Stripe
+// and returns only the payment page address. Inside the editor the Buy button does nothing, and when the shop has no
+// products yet sample cards are shown so the owner can see and place the block.
+// Look: the website template's own look (font-header, brand-gold, theme text and card colors), like the other blocks in siteBlocks.tsx.
+import { useEffect, useState } from 'react';
+import type { ComponentConfig } from '@puckeditor/core';
+
+export type ShopProduct = { id: string; name: string; description: string; price: number; imageUrl: string | null };
+export type ShopViewMode = 'grid' | 'list';
+export interface ShopAdapter {
+  // Active products for this site, in the owner's order.
+  loadProducts: () => Promise<ShopProduct[]>;
+  // The layout the owner chose in the site's Settings, or null when none is saved.
+  loadViewMode: () => Promise<ShopViewMode | null>;
+  // Starts checkout for one product and returns the payment page address.
+  startCheckout: (productId: string) => Promise<string>;
+}
+// layout 'site' = follow the owner's Settings choice; 'grid' / 'list' = fixed by this block.
+export type ShopProps = { heading: string; layout: 'site' | ShopViewMode };
+
+const SAMPLE_PRODUCTS: ShopProduct[] = [
+  { id: 'sample-1', name: 'Sample product', description: 'Your products from the shop list appear here, with their picture, price and Buy button.', price: 25, imageUrl: null },
+  { id: 'sample-2', name: 'Another product', description: 'Add products on the Import products page and they show up here automatically.', price: 40, imageUrl: null },
+  { id: 'sample-3', name: 'Third product', description: 'Layout, order and prices follow your shop list.', price: 15, imageUrl: null },
+];
+
+function ShopSection({ heading, layout, shop, isEditing }: ShopProps & { shop: ShopAdapter; isEditing: boolean }) {
+  const [products, setProducts] = useState<ShopProduct[] | null>(null);
+  const [siteMode, setSiteMode] = useState<ShopViewMode>('grid');
+  const [buyingId, setBuyingId] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let live = true;
+    shop.loadProducts().then((list) => { if (live) setProducts(list); }).catch(() => { if (live) setProducts([]); });
+    shop.loadViewMode().then((mode) => { if (live && mode) setSiteMode(mode); }).catch(() => {});
+    return () => { live = false; };
+  }, [shop]);
+
+  const handleBuy = async (product: ShopProduct) => {
+    if (isEditing) return;
+    setError(null);
+    setBuyingId(product.id);
+    try {
+      window.location.href = await shop.startCheckout(product.id);
+    } catch (err) {
+      setError(err instanceof Error && err.message ? err.message : 'Something went wrong starting checkout.');
+      setBuyingId(null);
+    }
+  };
+
+  if (products === null) return <div className="text-theme-text text-center py-20">Loading...</div>;
+
+  const showSamples = products.length === 0 && isEditing;
+  const list = showSamples ? SAMPLE_PRODUCTS : products;
+  const mode: ShopViewMode = layout === 'grid' || layout === 'list' ? layout : siteMode;
+
+  const title = (
+    <div className="mb-12 text-center">
+      {heading && <h1 className="text-5xl md:text-7xl font-header uppercase tracking-tighter text-theme-text mb-4">{heading}</h1>}
+      <div className="h-1 w-24 bg-brand-gold mx-auto"></div>
+    </div>
+  );
+
+  if (list.length === 0) {
+    return (
+      <div className="animate-fade-in text-center py-24">
+        {heading && <h1 className="text-5xl md:text-6xl font-header uppercase tracking-tighter text-theme-text mb-6">{heading}</h1>}
+        <p className="text-theme-muted text-lg max-w-md mx-auto">There are no products in the shop yet. Please check back soon.</p>
+      </div>
+    );
+  }
+
+  const buyButton = (product: ShopProduct, extra: string) => (
+    <button
+      type="button"
+      onClick={() => handleBuy(product)}
+      disabled={buyingId === product.id}
+      className={`bg-brand-gold text-theme-ink font-header uppercase tracking-widest text-sm py-3 px-6 rounded-full hover:bg-theme-text transition-all disabled:opacity-50 ${extra}`}
+    >
+      {buyingId === product.id ? 'Starting...' : 'Buy'}
+    </button>
+  );
+
+  return (
+    <div className="animate-fade-in">
+      {title}
+      {showSamples && <p className="mb-8 text-center text-sm text-theme-muted">Sample products shown in the editor until your shop has products.</p>}
+      {error && (
+        <div className="mb-8 max-w-2xl mx-auto border border-destructive/30 bg-destructive/5 p-4 rounded-lg text-destructive text-sm text-center">{error}</div>
+      )}
+      {mode === 'grid' ? (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          {list.map((product) => (
+            <div key={product.id} className="bg-theme-card/50 rounded-3xl border border-theme-text/5 overflow-hidden flex flex-col">
+              <div className="h-56 bg-theme-ink flex items-center justify-center">
+                {product.imageUrl ? (
+                  <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-theme-muted/60 uppercase tracking-widest text-xs">No image set</span>
+                )}
+              </div>
+              <div className="p-6 flex flex-col flex-grow">
+                <h2 className="text-xl font-header uppercase tracking-wide text-theme-text mb-2">{product.name}</h2>
+                <p className="text-theme-muted text-sm leading-relaxed flex-grow mb-4">{product.description}</p>
+                <div className="flex items-center justify-between mt-auto">
+                  <span className="text-brand-gold font-header text-2xl">${product.price?.toFixed(2)}</span>
+                  {buyButton(product, '')}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col gap-4">
+          {list.map((product) => (
+            <div key={product.id} className="bg-theme-card/50 rounded-2xl border border-theme-text/5 p-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
+              <div className="flex-grow">
+                <h2 className="text-xl font-header uppercase tracking-wide text-theme-text mb-1">{product.name}</h2>
+                <p className="text-theme-muted text-sm leading-relaxed">{product.description}</p>
+              </div>
+              <div className="flex items-center gap-6 sm:flex-shrink-0">
+                <span className="text-brand-gold font-header text-2xl whitespace-nowrap">${product.price?.toFixed(2)}</span>
+                {buyButton(product, 'whitespace-nowrap')}
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function createShopBlock(shop: ShopAdapter): ComponentConfig<ShopProps> {
+  return {
+    label: 'Shop (products and Buy buttons)',
+    fields: {
+      heading: { type: 'text', label: 'Heading (optional)' },
+      layout: {
+        type: 'radio',
+        label: 'Layout',
+        options: [
+          { label: 'Follow the choice in Settings', value: 'site' },
+          { label: 'Grid of cards', value: 'grid' },
+          { label: 'One row per product', value: 'list' },
+        ],
+      },
+    },
+    defaultProps: { heading: 'Shop', layout: 'site' },
+    render: ({ heading, layout, puck }) => <ShopSection heading={heading} layout={layout} shop={shop} isEditing={puck.isEditing} />,
+  };
+}
