@@ -1,13 +1,13 @@
 // The blocks a website owner can drag onto a page in the visual editor (/edit), shared by every website built from
 // the website template: hero picture, text section with buttons and side picture, text section, picture, and the
 // site's own live sections (events calendar, flyers and photos, albums in Albums.tsx) and contact form when the site has them, and a form
-// hosted elsewhere shown in a frame (EmbeddedForm.tsx). Phone and desktop: each
+// hosted elsewhere shown in a frame (EmbeddedForm.tsx), and a phones-only share button (Share.tsx). Phone and desktop: each
 // block's own responsive layout (stacked on phone, two columns on large screens). No shadcn components in the blocks;
 // picture fields use ImagePicker (stock shadcn Button, Input, Dialog).
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the live sections. Never fetches on its own.
 import type { ComponentType, ReactNode } from 'react';
@@ -15,6 +15,7 @@ import type { Config } from '@puckeditor/core';
 import { imageField, type MediaLibrary } from './ImagePicker';
 import { createContactFormBlock, type ContactFormProps, type ContactFormSubmit } from './ContactForm';
 import { embeddedFormBlock, type EmbeddedFormProps } from './EmbeddedForm';
+import { shareBlock, type ShareProps } from './Share';
 import { createAlbumsBlock, type AlbumsProps, type LoadAlbums } from './Albums';
 import { createVideosBlock, type VideosProps, type LoadVideos } from './Videos';
 
@@ -36,6 +37,7 @@ export type SiteBlockProps = {
   Videos: VideosProps;
   ContactForm: ContactFormProps;
   EmbeddedForm: EmbeddedFormProps;
+  Share: ShareProps;
 };
 
 // The site's live week-at-a-glance listing (this week's events, one box per day) with a notes box after the days.
@@ -192,6 +194,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
       },
     },
     EmbeddedForm: embeddedFormBlock,
+    Share: shareBlock,
   };
   if (Calendar) components.Calendar = {
     label: 'Events calendar',
