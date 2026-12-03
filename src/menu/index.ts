@@ -14,3 +14,6 @@ export { useMenuState, hideAdminItems } from './useMenuState';
 export type { MenuState } from './useMenuState';
 export { MenuSettingsPage } from './MenuSettingsPage';
 export type { MenuSettingsPageProps } from './MenuSettingsPage';
+export { GroupedAppSidebar } from './GroupedAppSidebar';
+export type { GroupedAppSidebarProps } from './GroupedAppSidebar';
+export { useSidebarWidth } from './useSidebarWidth';
