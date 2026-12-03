@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { AppShell, AppLogoMark, SettingsPage, StatusBadge } from '@robosouth/ui/frame';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Toaster } from '@/components/ui/sonner';
+import { EditingPreview } from './EditingPreview';
 
 function SignIn() {
   return (
@@ -65,6 +66,7 @@ export function Gallery() {
   if (hash === '#/app') return <Shell />;
   if (hash === '#/settings') return <Shell start="/settings" />;
   if (hash === '#/settings-extra') return <Shell start="/settings" withExtra />;
+  if (hash === '#/editing') return <EditingPreview />;
   return (
     <div className="p-8 flex flex-col gap-2">
       <h1 className="text-2xl font-semibold">RoboSouth UI preview</h1>
@@ -72,6 +74,7 @@ export function Gallery() {
       <a className="underline" href="#/app">App shell (menu + top bar)</a>
       <a className="underline" href="#/settings">Settings page</a>
       <a className="underline" href="#/settings-extra">Settings page with an extra section</a>
+      <a className="underline" href="#/editing">In-app editing (grouped menu, Menu Settings, block pages, helpers)</a>
     </div>
   );
 }

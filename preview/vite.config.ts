@@ -6,7 +6,7 @@ import tailwindcss from '@tailwindcss/vite';
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   resolve: {
-    dedupe: ['react', 'react-dom', 'lucide-react', 'sonner', 'clsx', 'tailwind-merge'],
+    dedupe: ['react', 'react-dom', 'lucide-react', 'sonner', 'clsx', 'tailwind-merge', '@dnd-kit/core', '@dnd-kit/sortable', '@dnd-kit/utilities'],
     alias: {
       '@': path.resolve(__dirname, 'src'),
       '@robosouth/ui/frame': path.resolve(__dirname, '../src/frame/index.ts'),
