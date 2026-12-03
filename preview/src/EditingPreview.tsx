@@ -68,8 +68,8 @@ function Frame() {
   const item = menu.groups.flatMap((g) => g.items).find((i) => i.id === active);
   const pageId = customPageId(active);
   const custom = pageId ? menu.customPages.find((p) => p.id === pageId) : undefined;
-  let content: ReactNode = <BlockHomePage title="Home" />;
-  if (custom) content = <CustomPage key={custom.id} pageId={custom.id} title={item?.label ?? custom.title} />;
+  let content: ReactNode = <BlockHomePage title="Home" canEdit />;
+  if (custom) content = <CustomPage key={custom.id} pageId={custom.id} title={item?.label ?? custom.title} canEdit />;
   else if (active === 'helpers') content = <Helpers />;
   else if (active === 'menu-settings') content = <MenuSettingsPage menu={menu} />;
   return (
