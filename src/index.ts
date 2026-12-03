@@ -1,7 +1,7 @@
 export { AppLogo } from './AppLogo';
 export { AppLabel } from './AppLabel';
 export { AppTagline } from './AppTagline';
-export { AppleSignInButton, GoogleSignInButton } from './SignInButtons';
+export { AppleSignInButton, GoogleSignInButton, FacebookSignInButton } from './SignInButtons';
 export { AppleSignInFlow } from './AppleSignInFlow';
 export type { AppleSignInFlowProps, AppleNativeResult } from './AppleSignInFlow';
 export { OrDivider } from './OrDivider';

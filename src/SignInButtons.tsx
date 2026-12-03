@@ -1,7 +1,7 @@
 // Shared official sign-in buttons for every RoboSouth LA app.
 // Size, corners, font and spacing live here only.
 // Brand colors are fixed on purpose: Apple's white button (for dark pages) and
-// Google's dark theme button are the companies' official looks, not app theme colors.
+// Google's dark theme button and Facebook's blue button are the companies' official looks, not app theme colors.
 // Button is each app's own stock shadcn Button (resolved through the app's "@" alias).
 import { Button } from '@/components/ui/button';
 
@@ -49,6 +49,25 @@ export function GoogleSignInButton({ onClick, disabled, busy, comingSoon }: Sign
         <path fill="#34A853" d="M24 48c6.48 0 11.93-2.13 15.89-5.81l-7.73-6c-2.18 1.48-4.97 2.31-8.16 2.31-6.26 0-11.57-4.22-13.47-9.91l-7.98 6.19C6.51 42.62 14.62 48 24 48z" />
       </svg>
       {busy ? 'Please wait…' : 'Sign in with Google'}
+      {comingSoon && <span className="text-xs font-semibold">(Coming soon)</span>}
+    </Button>
+  );
+}
+
+// Facebook's official blue button. Opt-in: an app shows it only if it renders it (Robo Marketing).
+export function FacebookSignInButton({ onClick, disabled, busy, comingSoon }: SignInButtonProps) {
+  return (
+    <Button
+      type="button"
+      size="lg"
+      className={`${shape} bg-[#1877F2] text-white hover:bg-[#1877F2]/90`}
+      disabled={disabled || comingSoon}
+      onClick={onClick}
+    >
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+        <path d="M24 12.073C24 5.405 18.627 0 12 0S0 5.405 0 12.073C0 18.1 4.388 23.094 10.125 24v-8.437H7.078v-3.49h3.047V9.413c0-3.026 1.792-4.697 4.533-4.697 1.312 0 2.686.236 2.686.236v2.971H15.83c-1.491 0-1.956.93-1.956 1.886v2.264h3.328l-.532 3.49h-2.796V24C19.612 23.094 24 18.1 24 12.073z" />
+      </svg>
+      {busy ? 'Please wait…' : 'Sign in with Facebook'}
       {comingSoon && <span className="text-xs font-semibold">(Coming soon)</span>}
     </Button>
   );
