@@ -27,9 +27,13 @@ interface TablePagerProps {
   total: number;
   onPageChange: (page: number) => void;
   onPageSizeChange: (size: number) => void;
+  // Optional, both off by default so existing pages look the same: the words before the page-size Select, and
+  // compactOnPhone hides the numbered page links below the small breakpoint (Previous / Next stay).
+  pageSizeLabel?: string;
+  compactOnPhone?: boolean;
 }
 
-export function TablePager({ page, pageSize, total, onPageChange, onPageSizeChange }: TablePagerProps) {
+export function TablePager({ page, pageSize, total, onPageChange, onPageSizeChange, pageSizeLabel = 'Per page', compactOnPhone = false }: TablePagerProps) {
   if (total === 0) return null;
   const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(page, pageCount);
@@ -39,7 +43,7 @@ export function TablePager({ page, pageSize, total, onPageChange, onPageSizeChan
     <div className="mt-4 flex flex-col gap-3 md:grid md:grid-cols-3 md:items-center">
       <Badge className="w-fit">Showing {start}–{end} of {total}</Badge>
       <div className="flex items-center gap-2 text-sm text-muted-foreground md:justify-self-center">
-        <span>Per page</span>
+        <span>{pageSizeLabel}</span>
         <Select
           value={String(pageSize)}
           onValueChange={(v) => { onPageSizeChange(Number(v)); onPageChange(1); }}
@@ -59,7 +63,7 @@ export function TablePager({ page, pageSize, total, onPageChange, onPageSizeChan
               </PaginationItem>
               {pageNumbers(current, pageCount).map((p) => typeof p === 'string'
                 ? <PaginationItem key={p}><PaginationEllipsis /></PaginationItem>
-                : <PaginationItem key={p}><PaginationLink isActive={p === current} onClick={() => onPageChange(p)}>{p}</PaginationLink></PaginationItem>)}
+                : <PaginationItem key={p} className={compactOnPhone ? 'hidden sm:block' : undefined}><PaginationLink isActive={p === current} onClick={() => onPageChange(p)}>{p}</PaginationLink></PaginationItem>)}
               <PaginationItem>
                 <PaginationNext aria-disabled={current >= pageCount} className={current >= pageCount ? 'pointer-events-none opacity-50' : undefined} onClick={() => onPageChange(current + 1)} />
               </PaginationItem>
