@@ -13,3 +13,4 @@ export { BlockList } from './BlockList';
 export type { BlockListProps } from './BlockList';
 export { BlockPage } from './BlockPage';
 export type { BlockPageProps } from './BlockPage';
+export { CustomPage, BlockHomePage } from './CustomPage';
