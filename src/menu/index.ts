@@ -5,3 +5,8 @@
 // dialog, input, label, sidebar, skeleton, switch.
 export { UserSettingsProvider, useUserSettings, saveMessage, blocksKey, DEFAULT_MENU_KEYS } from './userSettings';
 export type { SettingsAdapter, SettingsMap, UserSettingsValue, MenuSettingKeys } from './userSettings';
+export {
+  buildMenuGroups, isVisible, orderIds, customKey, customPageId, menuKeys, DEFAULT_LAYOUT,
+  loadLayout, loadSwitches, loadStartExpanded, loadCustomPages,
+} from './menuModel';
+export type { MenuIcon, MenuNavItem, MenuGroup, MenuLayout, CustomPageDef, MenuConfig } from './menuModel';
