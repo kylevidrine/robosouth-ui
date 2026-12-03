@@ -10,3 +10,7 @@ export {
   loadLayout, loadSwitches, loadStartExpanded, loadCustomPages,
 } from './menuModel';
 export type { MenuIcon, MenuNavItem, MenuGroup, MenuLayout, CustomPageDef, MenuConfig } from './menuModel';
+export { useMenuState, hideAdminItems } from './useMenuState';
+export type { MenuState } from './useMenuState';
+export { MenuSettingsPage } from './MenuSettingsPage';
+export type { MenuSettingsPageProps } from './MenuSettingsPage';
