@@ -10,3 +10,5 @@ export type { PillTone } from './cells';
 export { Choice } from './Choice';
 export type { ChoiceOption } from './Choice';
 export { DateField } from './DateField';
+export { AddEditDialog } from './AddEditDialog';
+export type { AddEditDialogProps, FieldDef, FormValues } from './AddEditDialog';
