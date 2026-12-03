@@ -7,3 +7,5 @@ export { usePolling, isRateLimit } from './usePolling';
 export type { PollingOptions } from './usePolling';
 export { CELL, dash, StatusPill } from './cells';
 export type { PillTone } from './cells';
+export { Choice } from './Choice';
+export type { ChoiceOption } from './Choice';
