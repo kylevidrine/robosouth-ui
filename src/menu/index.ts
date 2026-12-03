@@ -1,0 +1,7 @@
+// In-app menu editing for apps whose people arrange their own left menu: a settings store that saves through the
+// app's own server (settings adapter, nothing in the browser), the menu data model, the menu state hook, the Menu
+// Settings page and a grouped, collapsible left menu with auto width. Imported as '@robosouth/ui/menu'.
+// The app needs @dnd-kit/core, @dnd-kit/sortable, @dnd-kit/utilities and these shadcn components: button, collapsible,
+// dialog, input, label, sidebar, skeleton, switch.
+export { UserSettingsProvider, useUserSettings, saveMessage, blocksKey, DEFAULT_MENU_KEYS } from './userSettings';
+export type { SettingsAdapter, SettingsMap, UserSettingsValue, MenuSettingKeys } from './userSettings';
