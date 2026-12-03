@@ -12,3 +12,6 @@ export type { ChoiceOption } from './Choice';
 export { DateField } from './DateField';
 export { AddEditDialog } from './AddEditDialog';
 export type { AddEditDialogProps, FieldDef, FormValues } from './AddEditDialog';
+export { useLocalPagination, PAGE_SIZES } from './useLocalPagination';
+export { LocalDataTable } from './LocalDataTable';
+export type { LocalColumn, LocalDataTableProps } from './LocalDataTable';
