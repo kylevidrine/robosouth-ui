@@ -3,3 +3,5 @@
 // from the frame so an app that does not use these never needs their shadcn components). Shadcn components the app
 // needs for everything here: badge, button, calendar, dialog, input, pagination, popover, select, table.
 export { newId } from './newId';
+export { usePolling, isRateLimit } from './usePolling';
+export type { PollingOptions } from './usePolling';
