@@ -8,13 +8,21 @@
 //   slide-out panel, hidden in the icon-only bar; apps that leave it out look exactly as before);
 //   lockViewport (optional, for screens like a camera that must not scroll the page: pins the shell to the screen);
 //   children = the page area (it fills the space under the top bar and scrolls by itself).
+//   Optional, for apps with their own left menu (for example the grouped GroupedAppSidebar from '@robosouth/ui/menu'):
+//   sidebar (a ReactNode shown instead of the built-in AppSidebar; on a phone AppShell still shows the icon strip built
+//   from items, whose menu button opens that sidebar), sidebarOpen + onSidebarOpenChange (the desktop menu's open state,
+//   for apps that keep a saved "start expanded" choice; left out = opens expanded as always) and sidebarWidth (the
+//   desktop menu width, for example from useSidebarWidth). Apps that leave these out look and behave exactly as before.
 // Uses each app's own stock shadcn Sidebar pieces (via AppSidebarProvider, AppSidebar, AppTopBar). Theme colors only.
-import type { ReactNode } from 'react';
+import type { CSSProperties, ReactNode } from 'react';
 import { SidebarInset } from '@/components/ui/sidebar';
 import { AppSidebar } from './AppSidebar';
 import type { NavItem } from './AppSidebar';
 import { AppSidebarProvider } from './AppSidebarProvider';
 import { AppTopBar } from './AppTopBar';
+import { MobileIconStrip } from './MobileIconStrip';
+
+const isActivePath = (item: string, current: string) => (item === '/' ? current === '/' : current === item || current.startsWith(item + '/'));
 
 interface AppShellProps {
   appName: string;
@@ -28,16 +36,36 @@ interface AppShellProps {
   onSignOut: () => void;
   signedInAs?: { name: string; detail: string };
   lockViewport?: boolean;
+  sidebar?: ReactNode;
+  sidebarOpen?: boolean;
+  onSidebarOpenChange?: (open: boolean) => void;
+  sidebarWidth?: string;
   children: ReactNode;
 }
 
-export function AppShell({ appName, logoMark, items, activePath, onNavigate, user, onThemes, onSettings, onSignOut, signedInAs, lockViewport, children }: AppShellProps) {
+export function AppShell({ appName, logoMark, items, activePath, onNavigate, user, onThemes, onSettings, onSignOut, signedInAs, lockViewport, sidebar, sidebarOpen, onSidebarOpenChange, sidebarWidth, children }: AppShellProps) {
+  const style: CSSProperties | undefined =
+    lockViewport || sidebarWidth
+      ? {
+          ...(lockViewport ? { position: 'fixed', inset: 0, touchAction: 'none' } : {}),
+          ...(sidebarWidth ? { '--sidebar-width': sidebarWidth } : {}),
+        } as CSSProperties
+      : undefined;
   return (
     <AppSidebarProvider
       className="h-dvh min-h-0 overflow-hidden bg-background text-foreground"
-      style={lockViewport ? { position: 'fixed', inset: 0, touchAction: 'none' } : undefined}
+      style={style}
+      {...(sidebarOpen !== undefined ? { open: sidebarOpen } : {})}
+      {...(onSidebarOpenChange ? { onOpenChange: onSidebarOpenChange } : {})}
     >
-      <AppSidebar appName={appName} logoMark={logoMark} items={items} activePath={activePath} onNavigate={onNavigate} signedInAs={signedInAs} />
+      {sidebar === undefined ? (
+        <AppSidebar appName={appName} logoMark={logoMark} items={items} activePath={activePath} onNavigate={onNavigate} signedInAs={signedInAs} />
+      ) : (
+        <>
+          <MobileIconStrip items={items} activePath={activePath} isActive={isActivePath} onNavigate={onNavigate} />
+          {sidebar}
+        </>
+      )}
       <SidebarInset className="h-dvh min-h-0 overflow-hidden pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] max-md:pl-[calc(3.5rem+env(safe-area-inset-left))]">
         <AppTopBar name={user.name} email={user.email} picture={user.picture} onThemes={onThemes} onSettings={onSettings} onSignOut={onSignOut} />
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">{children}</div>

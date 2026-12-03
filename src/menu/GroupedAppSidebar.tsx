@@ -3,18 +3,24 @@
 // (starts closed). Items switched off in Menu Settings and groups with nothing shown are left out. Collapses to icons
 // on desktop (with tooltips); on a phone the same menu opens as the stock slide-in panel and closes after a tap.
 // Pair it with useSidebarWidth for the auto width. Navigation is a callback, so any router works.
+// Optional appName + logoMark (normally <AppLogoMark ... />): adds the frame's header (logo mark and app name at the top)
+// and, on desktop, the collapse/expand button under it, the same as the frame's AppSidebar, so it can be handed to AppShell
+// as its sidebar. Without them the menu looks exactly as before.
 // Stock shadcn Sidebar and Collapsible.
+import type { ReactNode } from 'react';
 import { ChevronDown } from 'lucide-react';
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
   SidebarGroupLabel,
+  SidebarHeader,
   SidebarMenu,
   SidebarMenuButton,
   SidebarMenuItem,
   SidebarRail,
   SidebarSeparator,
+  SidebarTrigger,
   useSidebar,
 } from '@/components/ui/sidebar';
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/components/ui/collapsible';
@@ -25,6 +31,8 @@ export interface GroupedAppSidebarProps {
   settings: Record<string, boolean>; // the menu's on/off switches
   activePage: string;
   onNavigate: (page: string) => void;
+  appName?: string; // with logoMark: shows the frame's header and the desktop collapse/expand button
+  logoMark?: ReactNode;
 }
 
 function ItemList({ group, settings, activePage, onNavigate }: GroupedAppSidebarProps & { group: MenuGroup }) {
@@ -58,7 +66,26 @@ function ItemList({ group, settings, activePage, onNavigate }: GroupedAppSidebar
 export function GroupedAppSidebar(props: GroupedAppSidebarProps) {
   return (
     <Sidebar collapsible="icon">
+      {props.appName !== undefined && props.logoMark !== undefined && (
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" className="pointer-events-none">
+                {props.logoMark}
+                <div className="grid flex-1 text-left group-data-[collapsible=icon]:hidden">
+                  <span className="truncate font-semibold">{props.appName}</span>
+                </div>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
+      )}
       <SidebarContent>
+        {props.appName !== undefined && props.logoMark !== undefined && (
+          <div className="flex justify-end px-2 pt-2 max-md:hidden">
+            <SidebarTrigger />
+          </div>
+        )}
         {props.groups
           .filter((g) => g.items.some((item) => isVisible(item, props.settings)))
           .map((group, i, shown) => (
