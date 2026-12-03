@@ -5,3 +5,5 @@
 export { newId } from './newId';
 export { usePolling, isRateLimit } from './usePolling';
 export type { PollingOptions } from './usePolling';
+export { CELL, dash, StatusPill } from './cells';
+export type { PillTone } from './cells';
