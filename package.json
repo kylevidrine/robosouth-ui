@@ -8,6 +8,9 @@
   "exports": {
     ".": "./src/index.ts",
     "./frame": "./src/frame/index.ts",
+    "./kit": "./src/kit/index.ts",
+    "./menu": "./src/menu/index.ts",
+    "./page-builder": "./src/page-builder/index.ts",
     "./payments": "./src/payments/index.ts",
     "./editor": "./src/editor/index.ts",
     "./blocks": "./src/blocks/index.ts",
@@ -25,7 +28,10 @@
     "react": ">=18",
     "@stripe/connect-js": ">=3",
     "@stripe/react-connect-js": ">=3",
-    "@puckeditor/core": ">=0.24"
+    "@puckeditor/core": ">=0.24",
+    "@dnd-kit/core": ">=6",
+    "@dnd-kit/sortable": ">=10",
+    "@dnd-kit/utilities": ">=3"
   },
   "peerDependenciesMeta": {
     "@stripe/connect-js": {
@@ -35,6 +41,15 @@
       "optional": true
     },
     "@puckeditor/core": {
+      "optional": true
+    },
+    "@dnd-kit/core": {
+      "optional": true
+    },
+    "@dnd-kit/sortable": {
+      "optional": true
+    },
+    "@dnd-kit/utilities": {
       "optional": true
     }
   }

@@ -10,6 +10,9 @@ export default defineConfig({
     alias: {
       '@': path.resolve(__dirname, 'src'),
       '@robosouth/ui/frame': path.resolve(__dirname, '../src/frame/index.ts'),
+      '@robosouth/ui/kit': path.resolve(__dirname, '../src/kit/index.ts'),
+      '@robosouth/ui/menu': path.resolve(__dirname, '../src/menu/index.ts'),
+      '@robosouth/ui/page-builder': path.resolve(__dirname, '../src/page-builder/index.ts'),
       '@robosouth/ui': path.resolve(__dirname, '../src/index.ts'),
     },
   },

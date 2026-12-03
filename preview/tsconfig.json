@@ -2,7 +2,7 @@
   "compilerOptions": {
     "target": "ES2022", "lib": ["ES2022","DOM","DOM.Iterable"], "module": "ESNext", "moduleResolution": "bundler",
     "jsx": "react-jsx", "strict": true, "skipLibCheck": true, "noEmit": true,
-    "baseUrl": ".", "paths": { "@/*": ["src/*"], "@robosouth/ui": ["../src/index.ts"], "@robosouth/ui/frame": ["../src/frame/index.ts"] }
+    "baseUrl": ".", "paths": { "@/*": ["src/*"], "@robosouth/ui": ["../src/index.ts"], "@robosouth/ui/frame": ["../src/frame/index.ts"], "@robosouth/ui/kit": ["../src/kit/index.ts"], "@robosouth/ui/menu": ["../src/menu/index.ts"], "@robosouth/ui/page-builder": ["../src/page-builder/index.ts"] }
   },
   "include": ["src", "../src"]
 }

@@ -1,0 +1,5 @@
+// Small shared helpers for app pages: a client-side table with instant search, an Add/Edit dialog, a date picker, a
+// simple drop-down, table cell helpers, a polling hook and an id helper. Imported as '@robosouth/ui/kit' (separate
+// from the frame so an app that does not use these never needs their shadcn components). Shadcn components the app
+// needs for everything here: badge, button, calendar, dialog, input, pagination, popover, select, table.
+export { newId } from './newId';
