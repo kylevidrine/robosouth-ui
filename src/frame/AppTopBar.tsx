@@ -1,6 +1,9 @@
 // Shared top bar: the menu button (phone only) on the left, the person's avatar with the account menu on the far right.
 // The account menu shows name and email, then Themes, Settings and Sign out (same order in every app).
+// Optional extraItems: more account-menu entries an app needs (for example an admin-only page), shown right after
+// Settings in the given order. Left out = the menu is exactly as before.
 // Avatar, DropdownMenu and Button are each app's own stock shadcn components.
+import type { ComponentType } from 'react';
 import { LogOut, Palette, Settings } from 'lucide-react';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import {
@@ -13,6 +16,12 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
+export interface AccountMenuItem {
+  label: string;
+  icon: ComponentType;
+  onClick: () => void;
+}
+
 interface AppTopBarProps {
   name: string;
   email: string;
@@ -20,11 +29,12 @@ interface AppTopBarProps {
   onThemes: () => void;
   onSettings: () => void;
   onSignOut: () => void;
+  extraItems?: AccountMenuItem[];
 }
 
 const initials = (name: string) => name.split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
-export function AppTopBar({ name, email, picture, onThemes, onSettings, onSignOut }: AppTopBarProps) {
+export function AppTopBar({ name, email, picture, onThemes, onSettings, onSignOut, extraItems }: AppTopBarProps) {
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-end border-b bg-background px-4 md:px-6">
       <DropdownMenu>
@@ -48,6 +58,11 @@ export function AppTopBar({ name, email, picture, onThemes, onSettings, onSignOu
           <DropdownMenuItem className="cursor-pointer" onClick={onSettings}>
             <Settings /> Settings
           </DropdownMenuItem>
+          {extraItems?.map(({ label, icon: Icon, onClick }) => (
+            <DropdownMenuItem key={label} className="cursor-pointer" onClick={onClick}>
+              <Icon /> {label}
+            </DropdownMenuItem>
+          ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem className="cursor-pointer text-destructive" onClick={onSignOut}>
             <LogOut /> Sign Out

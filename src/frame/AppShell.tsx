@@ -12,7 +12,8 @@
 //   sidebar (a ReactNode shown instead of the built-in AppSidebar; on a phone AppShell still shows the icon strip built
 //   from items, whose menu button opens that sidebar), sidebarOpen + onSidebarOpenChange (the desktop menu's open state,
 //   for apps that keep a saved "start expanded" choice; left out = opens expanded as always) and sidebarWidth (the
-//   desktop menu width, for example from useSidebarWidth). Apps that leave these out look and behave exactly as before.
+//   desktop menu width, for example from useSidebarWidth), and accountMenuItems (extra account-menu entries shown after
+//   Settings, passed to AppTopBar as extraItems). Apps that leave these out look and behave exactly as before.
 // Uses each app's own stock shadcn Sidebar pieces (via AppSidebarProvider, AppSidebar, AppTopBar). Theme colors only.
 import type { CSSProperties, ReactNode } from 'react';
 import { SidebarInset } from '@/components/ui/sidebar';
@@ -20,6 +21,7 @@ import { AppSidebar } from './AppSidebar';
 import type { NavItem } from './AppSidebar';
 import { AppSidebarProvider } from './AppSidebarProvider';
 import { AppTopBar } from './AppTopBar';
+import type { AccountMenuItem } from './AppTopBar';
 import { MobileIconStrip } from './MobileIconStrip';
 
 const isActivePath = (item: string, current: string) => (item === '/' ? current === '/' : current === item || current.startsWith(item + '/'));
@@ -40,10 +42,11 @@ interface AppShellProps {
   sidebarOpen?: boolean;
   onSidebarOpenChange?: (open: boolean) => void;
   sidebarWidth?: string;
+  accountMenuItems?: AccountMenuItem[];
   children: ReactNode;
 }
 
-export function AppShell({ appName, logoMark, items, activePath, onNavigate, user, onThemes, onSettings, onSignOut, signedInAs, lockViewport, sidebar, sidebarOpen, onSidebarOpenChange, sidebarWidth, children }: AppShellProps) {
+export function AppShell({ appName, logoMark, items, activePath, onNavigate, user, onThemes, onSettings, onSignOut, signedInAs, lockViewport, sidebar, sidebarOpen, onSidebarOpenChange, sidebarWidth, accountMenuItems, children }: AppShellProps) {
   const style: CSSProperties | undefined =
     lockViewport || sidebarWidth
       ? {
@@ -67,7 +70,7 @@ export function AppShell({ appName, logoMark, items, activePath, onNavigate, use
         </>
       )}
       <SidebarInset className="h-dvh min-h-0 overflow-hidden pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] max-md:pl-[calc(3.5rem+env(safe-area-inset-left))]">
-        <AppTopBar name={user.name} email={user.email} picture={user.picture} onThemes={onThemes} onSettings={onSettings} onSignOut={onSignOut} />
+        <AppTopBar name={user.name} email={user.email} picture={user.picture} onThemes={onThemes} onSettings={onSettings} onSignOut={onSignOut} extraItems={accountMenuItems} />
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">{children}</div>
       </SidebarInset>
     </AppSidebarProvider>
