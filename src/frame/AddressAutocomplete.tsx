@@ -4,11 +4,12 @@
 // Phone and desktop: the list opens under the box at the box's width. Suggestions are requested 250 ms after typing stops.
 import { useEffect, useRef, useState } from 'react';
 import { Combobox, ComboboxContent, ComboboxEmpty, ComboboxInput, ComboboxItem, ComboboxList } from '@/components/ui/combobox';
+import { newId } from '../kit/newId';
 
 export type AddressSuggestion = { id: string; label: string };
 export type AddressParts = { address_line1: string; city: string; state: string; zip: string; lat: number; lng: number };
 
-const newSession = () => crypto.randomUUID();
+const newSession = () => newId();
 
 export function AddressAutocomplete({ value, onTextChange, onSelect, suggest, resolve, id, placeholder, disabled }: {
   value: string;
