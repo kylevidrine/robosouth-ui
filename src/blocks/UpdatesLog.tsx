@@ -1,4 +1,4 @@
-// "Updates log" block: an optional title, then one card per update (date, optional status badge beside it, product label, title, short text), newest date first.
+// "Updates log" block: an optional title, then one card per update (date, optional status and product badges on the same row, title, short text), newest date first.
 // The entries are saved in the page itself (the block's "entries" list). Dates are saved as YYYY-MM-DD; entries with
 // the same date show the one added last first. A search box sits above the list and the shared TablePager below it
 // (25 per page). Phone and desktop: one column of full-width cards, smaller padding and title on phones.
@@ -64,13 +64,13 @@ function UpdatesLogSection({ title, entries }: UpdatesLogProps) {
             {shown.length === 0 && <p className="py-8 text-center text-theme-muted">No updates match your search.</p>}
             {shown.map((entry) => (
               <article key={entry.index} className="bg-theme-card/50 border border-theme-text/5 rounded-3xl p-5 md:p-8 break-words">
-                {(entry.date || entry.status) && (
+                {(entry.date || entry.status || entry.product) && (
                   <div className="mb-2 flex flex-wrap items-center gap-2">
                     {entry.date && <p className="text-sm font-header text-brand-gold uppercase tracking-widest">{formatDate(entry.date)}</p>}
                     {entry.status && <Badge>{entry.status}</Badge>}
+                    {entry.product && <Badge variant="secondary">{entry.product}</Badge>}
                   </div>
                 )}
-                {entry.product && <Badge variant="secondary" className="mb-2">{entry.product}</Badge>}
                 {entry.title && <h3 className="text-xl md:text-2xl font-header text-theme-text uppercase tracking-tight">{entry.title}</h3>}
                 {entry.text && <p className="mt-2 text-theme-muted leading-relaxed whitespace-pre-line">{entry.text}</p>}
               </article>
