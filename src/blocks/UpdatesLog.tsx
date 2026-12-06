@@ -1,15 +1,16 @@
-// "Updates log" block: an optional title, then one card per update (date, title, short text), newest date first.
+// "Updates log" block: an optional title, then one card per update (date, product label, title, short text), newest date first.
 // The entries are saved in the page itself (the block's "entries" list). Dates are saved as YYYY-MM-DD; entries with
 // the same date show the one added last first. A search box sits above the list and the shared TablePager below it
 // (25 per page). Phone and desktop: one column of full-width cards, smaller padding and title on phones.
 // Look: the website template's look like the other shared blocks (font-header, brand-gold, theme text and card colors).
-// Stock shadcn Input (+ Badge, Select, Pagination through TablePager).
+// Stock shadcn Input, Badge (+ Badge, Select, Pagination through TablePager).
 import { useState } from 'react';
 import { FieldLabel, type ComponentConfig } from '@puckeditor/core';
 import { Input } from '@/components/ui/input';
+import { Badge } from '@/components/ui/badge';
 import { TablePager } from '../frame/TablePager';
 
-export type UpdateEntry = { date: string; title: string; text: string };
+export type UpdateEntry = { date: string; product?: string; title: string; text: string };
 export type UpdatesLogProps = { title: string; entries: UpdateEntry[] };
 
 // Today in the person's own time zone, as YYYY-MM-DD.
@@ -37,7 +38,7 @@ function UpdatesLogSection({ title, entries }: UpdatesLogProps) {
     .sort((a, b) => (b.date || '').localeCompare(a.date || '') || b.index - a.index);
   const words = search.trim().toLowerCase();
   const found = words
-    ? sorted.filter((e) => `${formatDate(e.date)} ${e.title || ''} ${e.text || ''}`.toLowerCase().includes(words))
+    ? sorted.filter((e) => `${formatDate(e.date)} ${e.product || ''} ${e.title || ''} ${e.text || ''}`.toLowerCase().includes(words))
     : sorted;
   const current = Math.min(page, Math.max(1, Math.ceil(found.length / pageSize)));
   const shown = found.slice((current - 1) * pageSize, current * pageSize);
@@ -64,6 +65,7 @@ function UpdatesLogSection({ title, entries }: UpdatesLogProps) {
             {shown.map((entry) => (
               <article key={entry.index} className="bg-theme-card/50 border border-theme-text/5 rounded-3xl p-5 md:p-8 break-words">
                 {entry.date && <p className="mb-2 text-sm font-header text-brand-gold uppercase tracking-widest">{formatDate(entry.date)}</p>}
+                {entry.product && <Badge className="mb-2">{entry.product}</Badge>}
                 {entry.title && <h3 className="text-xl md:text-2xl font-header text-theme-text uppercase tracking-tight">{entry.title}</h3>}
                 {entry.text && <p className="mt-2 text-theme-muted leading-relaxed whitespace-pre-line">{entry.text}</p>}
               </article>
@@ -93,10 +95,11 @@ export const updatesLogBlock: ComponentConfig<UpdatesLogProps> = {
             </FieldLabel>
           ),
         },
+        product: { type: 'text', label: 'Product' },
         title: { type: 'text', label: 'Title' },
         text: { type: 'textarea', label: 'Short text' },
       },
-      defaultItemProps: () => ({ date: today(), title: '', text: '' }),
+      defaultItemProps: () => ({ date: today(), product: '', title: '', text: '' }),
       getItemSummary: (entry) => [formatDate(entry.date), entry.title].filter(Boolean).join(' - ') || 'New update',
     },
   },
