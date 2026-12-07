@@ -17,4 +17,6 @@ export type { ShareProps } from './Share';
 export type { UpdatesLogProps, UpdateEntry } from './UpdatesLog';
 export type { ContactSectionProps } from './ContactSection';
 export type { SupportCardProps } from './SupportCard';
+export type { WidgetStackProps, WidgetItem } from './WidgetStack';
+export type { LinkCardsProps, LinkCardItem } from './LinkCards';
 export type { ShopProps, ShopAdapter, ShopProduct, ShopViewMode } from './Shop';
