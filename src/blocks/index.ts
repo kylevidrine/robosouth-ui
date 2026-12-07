@@ -20,4 +20,6 @@ export type { SupportCardProps } from './SupportCard';
 export type { WidgetStackProps, WidgetItem } from './WidgetStack';
 export type { LinkCardsProps, LinkCardItem } from './LinkCards';
 export type { ContactCardProps, ContactCardLink } from './ContactCard';
+export type { IntroCardProps } from './IntroCard';
+export type { HighlightCardsProps, HighlightItem } from './HighlightCards';
 export type { ShopProps, ShopAdapter, ShopProduct, ShopViewMode } from './Shop';
