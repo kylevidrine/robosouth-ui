@@ -7,7 +7,7 @@
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the live sections. Never fetches on its own.
 import type { ComponentType, ReactNode } from 'react';
@@ -19,6 +19,7 @@ import { createContactSectionBlock, type ContactSectionProps } from './ContactSe
 import { createSupportCardBlock, type SupportCardProps } from './SupportCard';
 import { createWidgetStackBlock, type WidgetStackProps } from './WidgetStack';
 import { createLinkCardsBlock, type LinkCardsProps } from './LinkCards';
+import { createContactCardBlock, type ContactCardProps } from './ContactCard';
 import { shareBlock, type ShareProps } from './Share';
 import { updatesLogBlock, type UpdatesLogProps } from './UpdatesLog';
 import { createAlbumsBlock, type AlbumsProps, type LoadAlbums } from './Albums';
@@ -47,6 +48,7 @@ export type SiteBlockProps = {
   SupportCard: SupportCardProps;
   WidgetStack: WidgetStackProps;
   LinkCards: LinkCardsProps;
+  ContactCard: ContactCardProps;
   Share: ShareProps;
   Shop: ShopProps;
   UpdatesLog: UpdatesLogProps;
@@ -85,6 +87,8 @@ export interface SiteBlocksOptions {
   widgetStack?: Partial<WidgetStackProps>;
   // Offers the "Link cards" block; the values are what a newly added one starts with ({} = empty).
   linkCards?: Partial<LinkCardsProps>;
+  // Offers the "Contact card" block; the values are what a newly added one starts with ({} = empty).
+  contactCard?: Partial<ContactCardProps>;
 }
 
 // Shown only inside the editor when a block has nothing filled in yet, so the owner can see and click it.
@@ -93,7 +97,7 @@ function EmptyHint({ isEditing, text }: { isEditing: boolean; text: string }) {
   return <div className="rounded-2xl border border-dashed border-theme-muted/50 p-8 text-center text-theme-muted">{text}</div>;
 }
 
-export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide, Gallery, loadAlbums, loadVideos, submitContact, shop, contactSection, supportCard, widgetStack, linkCards }: SiteBlocksOptions): Config<SiteBlockProps> {
+export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide, Gallery, loadAlbums, loadVideos, submitContact, shop, contactSection, supportCard, widgetStack, linkCards, contactCard }: SiteBlocksOptions): Config<SiteBlockProps> {
   const components: Partial<Config<SiteBlockProps>['components']> = {
     Hero: {
       label: 'Hero picture',
@@ -248,6 +252,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
   if (supportCard) components.SupportCard = createSupportCardBlock(supportCard);
   if (widgetStack) components.WidgetStack = createWidgetStackBlock(widgetStack);
   if (linkCards) components.LinkCards = createLinkCardsBlock(Link, linkCards);
+  if (contactCard) components.ContactCard = createContactCardBlock(contactCard);
 
   return {
     root: {
