@@ -2,12 +2,12 @@
 // the website template: hero picture, text section with buttons and side picture, text section, picture, and the
 // site's own live sections (events calendar, flyers and photos, albums in Albums.tsx) and contact form when the site has them, and a form
 // hosted elsewhere shown in a frame (EmbeddedForm.tsx), a phones-only share button (Share.tsx), and a dated updates list (UpdatesLog.tsx). Phone and desktop: each
-// block's own responsive layout (stacked on phone, two columns on large screens). No shadcn components in the blocks;
+// block's own responsive layout (stacked on phone, two columns on large screens). No shadcn components in the blocks written here (ContactSection.tsx uses Card);
 // picture fields use ImagePicker (stock shadcn Button, Input, Dialog).
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the live sections. Never fetches on its own.
 import type { ComponentType, ReactNode } from 'react';
@@ -15,6 +15,7 @@ import type { Config } from '@puckeditor/core';
 import { imageField, type MediaLibrary } from './ImagePicker';
 import { createContactFormBlock, type ContactFormProps, type ContactFormSubmit } from './ContactForm';
 import { embeddedFormBlock, type EmbeddedFormProps } from './EmbeddedForm';
+import { createContactSectionBlock, type ContactSectionProps } from './ContactSection';
 import { shareBlock, type ShareProps } from './Share';
 import { updatesLogBlock, type UpdatesLogProps } from './UpdatesLog';
 import { createAlbumsBlock, type AlbumsProps, type LoadAlbums } from './Albums';
@@ -39,6 +40,7 @@ export type SiteBlockProps = {
   Videos: VideosProps;
   ContactForm: ContactFormProps;
   EmbeddedForm: EmbeddedFormProps;
+  ContactSection: ContactSectionProps;
   Share: ShareProps;
   Shop: ShopProps;
   UpdatesLog: UpdatesLogProps;
@@ -69,6 +71,8 @@ export interface SiteBlocksOptions {
   submitContact?: ContactFormSubmit;
   // The site's shop (products, layout choice, checkout); the Shop block is offered only when the site passes it.
   shop?: ShopAdapter;
+  // Offers the "Contact section with form" block; the values are what a newly added one starts with ({} = empty).
+  contactSection?: Partial<ContactSectionProps>;
 }
 
 // Shown only inside the editor when a block has nothing filled in yet, so the owner can see and click it.
@@ -77,7 +81,7 @@ function EmptyHint({ isEditing, text }: { isEditing: boolean; text: string }) {
   return <div className="rounded-2xl border border-dashed border-theme-muted/50 p-8 text-center text-theme-muted">{text}</div>;
 }
 
-export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide, Gallery, loadAlbums, loadVideos, submitContact, shop }: SiteBlocksOptions): Config<SiteBlockProps> {
+export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide, Gallery, loadAlbums, loadVideos, submitContact, shop, contactSection }: SiteBlocksOptions): Config<SiteBlockProps> {
   const components: Partial<Config<SiteBlockProps>['components']> = {
     Hero: {
       label: 'Hero picture',
@@ -228,6 +232,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
   if (loadVideos) components.Videos = createVideosBlock(loadVideos);
   if (submitContact) components.ContactForm = createContactFormBlock(submitContact);
   if (shop) components.Shop = createShopBlock(shop);
+  if (contactSection) components.ContactSection = createContactSectionBlock(contactSection);
 
   return {
     root: {

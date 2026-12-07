@@ -13,7 +13,7 @@ export interface EmbeddedFormProps {
 }
 
 // Only a full https address is shown; anything else is treated as not set.
-function httpsUrl(value: string): string | null {
+export function httpsUrl(value: string): string | null {
   try {
     const url = new URL(value.trim());
     return url.protocol === 'https:' ? url.toString() : null;
