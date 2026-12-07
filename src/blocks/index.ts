@@ -16,4 +16,5 @@ export type { Video, VideosProps, LoadVideos } from './Videos';
 export type { ShareProps } from './Share';
 export type { UpdatesLogProps, UpdateEntry } from './UpdatesLog';
 export type { ContactSectionProps } from './ContactSection';
+export type { SupportCardProps } from './SupportCard';
 export type { ShopProps, ShopAdapter, ShopProduct, ShopViewMode } from './Shop';
