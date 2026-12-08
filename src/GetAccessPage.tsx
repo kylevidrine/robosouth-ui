@@ -3,6 +3,7 @@
 // Input and Button are each app's own stock shadcn components.
 // onBuy / buyLabel: leave both out for an app that only uses beta codes (no Buy button, no OR divider).
 // onStartTrial: when passed, the code box is replaced by one "Start free trial" button.
+// plansOnly: no code box and no trial button, only the buy buttons.
 // background: only for apps whose page is not on the shadcn theme yet.
 import type { FormEvent, ReactNode } from 'react';
 import { Input } from '@/components/ui/input';
@@ -24,6 +25,7 @@ type GetAccessPageProps = {
   onAccessCodeChange: (value: string) => void;
   onSubmitCode: (e: FormEvent<HTMLFormElement>) => void;
   onStartTrial?: () => void;
+  plansOnly?: boolean;
   onBuy?: () => void;
   buyLabel?: string;
   onSignOut: () => void;
@@ -41,7 +43,7 @@ type GetAccessPageProps = {
 };
 
 export function GetAccessPage(props: GetAccessPageProps) {
-  const { logo, logoSrc, logoAlt, logoBordered, email, accessCode, onAccessCodeChange, onSubmitCode, onBuy, buyLabel, onSignOut, busy, error, notice, background, labelColor, appName, extra, tiers, onStartTrial } = props;
+  const { logo, logoSrc, logoAlt, logoBordered, email, accessCode, onAccessCodeChange, onSubmitCode, onBuy, buyLabel, onSignOut, busy, error, notice, background, labelColor, appName, extra, tiers, onStartTrial, plansOnly } = props;
   const hasTiers = !!tiers && tiers.length > 0;
   const canBuy = hasTiers || (!!onBuy && !!buyLabel);
   const introBuy = hasTiers ? tiers[0].label : buyLabel;
@@ -51,11 +53,11 @@ export function GetAccessPage(props: GetAccessPageProps) {
       <AppLabel color={labelColor}>{appName}</AppLabel>
       <h1 className="text-2xl font-bold mb-2">Get access</h1>
       <p className="text-base leading-relaxed text-muted-foreground mb-6">
-        Signed in as {email}. {onStartTrial ? (canBuy ? 'Start your free trial, or choose a plan.' : 'Start your free trial.') : canBuy ? `Enter your beta access code, or ${hasTiers ? 'choose a plan' : introBuy && introBuy.toLowerCase().startsWith('buy') ? introBuy.charAt(0).toLowerCase() + introBuy.slice(1) : introBuy}.` : 'Enter your beta access code.'}
+        Signed in as {email}. {plansOnly ? 'Choose a plan.' : onStartTrial ? (canBuy ? 'Start your free trial, or choose a plan.' : 'Start your free trial.') : canBuy ? `Enter your beta access code, or ${hasTiers ? 'choose a plan' : introBuy && introBuy.toLowerCase().startsWith('buy') ? introBuy.charAt(0).toLowerCase() + introBuy.slice(1) : introBuy}.` : 'Enter your beta access code.'}
       </p>
       {notice && <p className="text-sm text-center mb-4">{notice}</p>}
       {extra}
-      {onStartTrial ? (
+      {plansOnly ? null : onStartTrial ? (
         <Button type="button" size="lg" className="w-full h-12 text-base font-bold" disabled={busy} onClick={onStartTrial}>
           {busy ? 'Please wait…' : 'Start free trial'}
         </Button>
@@ -69,7 +71,7 @@ export function GetAccessPage(props: GetAccessPageProps) {
       )}
       {canBuy && (
         <>
-          <OrDivider />
+          {!plansOnly && <OrDivider />}
           {hasTiers ? (
             <div className="w-full flex flex-col gap-3">
               {tiers.map((tier) => (
