@@ -42,6 +42,8 @@ const FIELDS: { key: Key; cssVar: string; label: string; kind: 'color' | 'text' 
 // Sets (or clears) the site colors on the document of the page that holds `anchor`: the live site, or the editor's preview frame.
 function applySiteTheme(doc: Document, values: Partial<SiteThemeValues>) {
   const root = doc.documentElement;
+  // Marks a page that has site colors, so the rules in site-theme.css apply there and nowhere else.
+  root.setAttribute('data-site-theme', '');
   for (const f of FIELDS) {
     const v = values[f.key];
     if (f.cssVar) {

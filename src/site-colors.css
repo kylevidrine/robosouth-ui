@@ -1,0 +1,50 @@
+/* Colors and fonts are set per site, never inside a block. A block opts in with "site-colors" (stock shadcn pieces then
+   take the site's saved colors) and "site-heading" (the site's heading font). Only pages that draw SiteTheme are affected;
+   an app with its own theme is not. */
+[data-site-theme] .site-colors {
+  --background: var(--theme-background, #050505);
+  --foreground: var(--theme-text, #fafaf9);
+  --card: var(--theme-card, #171717);
+  --card-foreground: var(--theme-text, #fafaf9);
+  --popover: var(--theme-card, #171717);
+  --popover-foreground: var(--theme-text, #fafaf9);
+  --primary: var(--theme-primary, #d4a039);
+  --primary-foreground: var(--theme-ink, #0a0a0a);
+  --secondary: var(--theme-surface, #121212);
+  --secondary-foreground: var(--theme-text, #fafaf9);
+  --muted: var(--theme-surface, #121212);
+  --muted-foreground: var(--theme-muted, #a8a29e);
+  --accent: var(--theme-surface, #121212);
+  --accent-foreground: var(--theme-text, #fafaf9);
+  --border: color-mix(in srgb, var(--theme-text, #fafaf9) 15%, transparent);
+  --input: color-mix(in srgb, var(--theme-text, #fafaf9) 15%, transparent);
+  --ring: var(--theme-primary, #d4a039);
+}
+/* In the base layer so a block's own text color classes still win. */
+@layer base {
+  [data-site-theme] .site-colors {
+    color: var(--foreground);
+  }
+}
+[data-site-theme] .site-heading {
+  font-family: var(--font-header);
+}
+
+/* Motion of the Birthday ticker and Alert ticker blocks. */
+@keyframes scroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+
+.animate-scroll {
+  animation: scroll 30s linear infinite;
+}
+
+@keyframes alert-scroll-left {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-100%); }
+}
+
+.animate-alert-scroll {
+  animation: alert-scroll-left 25s linear infinite;
+}

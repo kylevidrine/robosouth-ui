@@ -1,7 +1,6 @@
 // "Widget stack" block for the website editor: a column of live widgets hosted somewhere else, each in its own frame.
 // A widget that posts an "asn-widget-height" message grows its frame to fit. Only https addresses are shown.
-// Phone and desktop: one centered column. No shadcn components. Offered only when the site passes widgetStack to
-// createSiteBlocks; the values it passes are what a newly added block starts with.
+// Phone and desktop: one centered column. No shadcn components. Every site gets it, empty.
 import { useEffect, useRef } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
 import { httpsUrl } from './EmbeddedForm';
@@ -39,7 +38,7 @@ function WidgetFrame({ title, url, height }: WidgetItem) {
 
 export function createWidgetStackBlock(startingValues: Partial<WidgetStackProps>): ComponentConfig<WidgetStackProps> {
   return {
-    label: 'Widget stack',
+    label: 'Widget stack V1',
     fields: {
       widgets: {
         type: 'array',
@@ -61,7 +60,7 @@ export function createWidgetStackBlock(startingValues: Partial<WidgetStackProps>
           : <></>;
       }
       return (
-        <div className="mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
+        <div className="site-colors mx-auto flex w-full max-w-3xl flex-col gap-6 py-6">
           {widgets.map((w, i) => <WidgetFrame key={i} {...w} />)}
         </div>
       );

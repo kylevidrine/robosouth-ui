@@ -1,10 +1,9 @@
 // "Highlight cards" block for the website editor: a stack of cards with an accent edge, each with an optional emoji,
 // title, text and a button that opens a page. Phone and desktop: one column. Stock shadcn Card and button styles (the
-// site needs card and button installed). Colors: shadcn theme variables only. Offered only when the site passes
-// highlightCards to createSiteBlocks; the values it passes are what a newly added block starts with.
+// Colors: shadcn theme variables only. Every site gets it, empty.
 import type { ComponentType, ReactNode } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
-import { ArrowRight } from 'lucide-react';
+import { ArrowRight, ExternalLink } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -18,13 +17,16 @@ export interface HighlightItem {
 
 export interface HighlightCardsProps {
   cards: HighlightItem[];
+  // Added later: no value means the original size and width.
+  size?: 'normal' | 'compact';
+  width?: 'narrow' | 'full';
 }
 
-type LinkComponent = ComponentType<{ to: string; className?: string; children: ReactNode }>;
+type LinkComponent = ComponentType<{ to: string; className: string; children: ReactNode }>;
 
 export function createHighlightCardsBlock(Link: LinkComponent, startingValues: Partial<HighlightCardsProps>): ComponentConfig<HighlightCardsProps> {
   return {
-    label: 'Highlight cards',
+    label: 'Highlight cards V1',
     fields: {
       cards: {
         type: 'array',
@@ -39,25 +41,33 @@ export function createHighlightCardsBlock(Link: LinkComponent, startingValues: P
         defaultItemProps: { emoji: '', title: '', text: '', buttonLabel: '', buttonLink: '' },
         getItemSummary: (item: HighlightItem) => item.title || 'Card',
       },
+      size: { type: 'radio', label: 'Card size', options: [{ label: 'Normal', value: 'normal' }, { label: 'Compact', value: 'compact' }] },
+      width: { type: 'radio', label: 'Width', options: [{ label: 'Narrow', value: 'narrow' }, { label: 'Full', value: 'full' }] },
     },
     defaultProps: { cards: [], ...startingValues },
-    render: ({ cards, puck }) => {
+    render: ({ cards, size, width, puck }) => {
       if (!cards.length) {
         return puck.isEditing
           ? <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">Add cards in the panel on the right.</div>
           : <></>;
       }
       return (
-        <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
+        <div className={`site-colors mx-auto flex w-full flex-col ${width === 'full' ? '' : 'max-w-5xl'} ${size === 'compact' ? 'gap-4' : 'gap-6'}`}>
           {cards.map((c, i) => (
             <Card key={i} className="border-l-4 border-l-primary py-6 md:py-8">
               <CardContent className="px-6 md:px-8">
-                <h2 className="mb-3 flex items-center gap-2 text-xl font-bold text-foreground">
+                <h2 className={`site-heading flex items-center gap-2 font-bold text-foreground ${size === 'compact' ? 'mb-2 text-lg' : 'mb-3 text-xl'}`}>
                   {c.emoji && <span>{c.emoji}</span>}
                   {c.title}
                 </h2>
-                <p className="max-w-3xl text-base leading-relaxed text-muted-foreground">{c.text}</p>
-                {c.buttonLabel && c.buttonLink && (
+                <p className={`max-w-3xl leading-relaxed text-muted-foreground ${size === 'compact' ? 'text-sm' : 'text-base'}`}>{c.text}</p>
+                {c.buttonLabel && c.buttonLink && size === 'compact' && (
+                  <a href={c.buttonLink} target="_blank" rel="noopener noreferrer" className={`${buttonVariants()} mt-3 gap-2 rounded-full`}>
+                    {c.buttonLabel}
+                    <ExternalLink className="size-3.5" />
+                  </a>
+                )}
+                {c.buttonLabel && c.buttonLink && size !== 'compact' && (
                   <Link to={c.buttonLink} className={`${buttonVariants()} mt-4 gap-2`}>
                     {c.buttonLabel}
                     <ArrowRight className="size-4" />

@@ -1,7 +1,6 @@
 // "Link cards" block for the website editor: an optional centered heading and text over cards that each open a page
 // when clicked. Phone: one column; wider screens: two columns. Stock shadcn Card (the site needs card installed).
-// Colors: shadcn theme variables only. Offered only when the site passes linkCards to createSiteBlocks; the values it
-// passes are what a newly added block starts with.
+// Colors: shadcn theme variables only. Every site gets it, empty.
 import type { ComponentType, ReactNode } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,11 +17,11 @@ export interface LinkCardsProps {
   cards: LinkCardItem[];
 }
 
-type LinkComponent = ComponentType<{ to: string; className?: string; children: ReactNode }>;
+type LinkComponent = ComponentType<{ to: string; className: string; children: ReactNode }>;
 
 export function createLinkCardsBlock(Link: LinkComponent, startingValues: Partial<LinkCardsProps>): ComponentConfig<LinkCardsProps> {
   return {
-    label: 'Link cards',
+    label: 'Link cards V1',
     fields: {
       heading: { type: 'text', label: 'Heading (optional)' },
       text: { type: 'textarea', label: 'Text under the heading (optional)' },
@@ -46,10 +45,10 @@ export function createLinkCardsBlock(Link: LinkComponent, startingValues: Partia
           : <></>;
       }
       return (
-        <div className="flex flex-col gap-8">
+        <div className="site-colors flex flex-col gap-8">
           {(heading || text) && (
             <div className="flex flex-col gap-2 text-center">
-              {heading && <h2 className="text-3xl font-bold tracking-tight text-foreground">{heading}</h2>}
+              {heading && <h2 className="site-heading text-3xl font-bold tracking-tight text-foreground">{heading}</h2>}
               {text && <p className="text-lg text-muted-foreground">{text}</p>}
             </div>
           )}
@@ -67,7 +66,7 @@ export function createLinkCardsBlock(Link: LinkComponent, startingValues: Partia
                   )}
                 </Card>
               );
-              return card.link ? <Link key={i} to={card.link}>{body}</Link> : <div key={i}>{body}</div>;
+              return card.link ? <Link key={i} to={card.link} className="block">{body}</Link> : <div key={i}>{body}</div>;
             })}
           </div>
         </div>

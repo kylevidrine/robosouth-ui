@@ -88,7 +88,7 @@ function VideosSection({ title, subtitle, loadVideos }: VideosProps & { loadVide
 
 export function createVideosBlock(loadVideos: LoadVideos): ComponentConfig<VideosProps> {
   return {
-    label: 'Videos',
+    label: 'Videos V1',
     fields: {
       title: { type: 'text', label: 'Title (optional)' },
       subtitle: { type: 'text', label: 'Subtitle (optional)' },

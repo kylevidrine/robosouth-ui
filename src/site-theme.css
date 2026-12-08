@@ -1,3 +1,5 @@
+@import "./site-colors.css";
+
 /* The website template's color names, each reading the site's saved site colors (the --theme-* variables that
    SiteTheme sets). Imported once by each website's index.css: @import "@robosouth/ui/site-theme.css";
    The fallbacks are the template's original colors. */

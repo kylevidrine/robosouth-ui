@@ -38,7 +38,7 @@ function ShareButton({ title, isEditing }: ShareProps & { isEditing: boolean }) 
 }
 
 export const shareBlock: ComponentConfig<ShareProps> = {
-  label: 'Share button (phones only)',
+  label: 'Share button V1',
   fields: {
     title: { type: 'text', label: 'Title shown in the share sheet' },
   },

@@ -159,7 +159,7 @@ function ContactFormView(props: ContactFormProps & { onSubmit: ContactFormSubmit
 
 export function createContactFormBlock(onSubmit: ContactFormSubmit): ComponentConfig<ContactFormProps> {
   return {
-    label: 'Contact form',
+    label: 'Text and form V3',
     fields: {
       title: { type: 'text', label: 'Page title (for example Contact Us or Book Us)' },
       introHeading: { type: 'text', label: 'Intro heading' },

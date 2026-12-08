@@ -23,7 +23,7 @@ export function httpsUrl(value: string): string | null {
 }
 
 export const embeddedFormBlock: ComponentConfig<EmbeddedFormProps> = {
-  label: 'Embedded form',
+  label: 'Embedded form V1',
   fields: {
     heading: { type: 'text', label: 'Heading (optional)' },
     introText: { type: 'textarea', label: 'Intro text (optional)' },
@@ -44,7 +44,7 @@ export const embeddedFormBlock: ComponentConfig<EmbeddedFormProps> = {
         ) : (
           puck.isEditing && (
             <div className="rounded-2xl border border-dashed border-theme-muted/50 p-8 text-center text-theme-muted">
-              Embedded form: add the form's web address (starting with https://) in the panel on the right.
+              Embedded form V1: add the form's web address (starting with https://) in the panel on the right.
             </div>
           )
         )}

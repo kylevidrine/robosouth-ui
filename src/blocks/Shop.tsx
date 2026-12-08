@@ -135,7 +135,7 @@ function ShopSection({ heading, layout, shop, isEditing }: ShopProps & { shop: S
 
 export function createShopBlock(shop: ShopAdapter): ComponentConfig<ShopProps> {
   return {
-    label: 'Shop (products and Buy buttons)',
+    label: 'Shop (products and Buy buttons) V1',
     fields: {
       heading: { type: 'text', label: 'Heading (optional)' },
       layout: {

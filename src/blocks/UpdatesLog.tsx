@@ -84,7 +84,7 @@ function UpdatesLogSection({ title, entries }: UpdatesLogProps) {
 }
 
 export const updatesLogBlock: ComponentConfig<UpdatesLogProps> = {
-  label: 'Updates log',
+  label: 'Updates log V1',
   fields: {
     title: { type: 'text', label: 'Title (optional)' },
     entries: {

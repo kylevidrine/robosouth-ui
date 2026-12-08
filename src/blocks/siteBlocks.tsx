@@ -1,29 +1,45 @@
 // The blocks a website owner can drag onto a page in the visual editor (/edit), shared by every website built from
 // the website template: hero picture, text section with buttons and side picture, text section, picture, and the
-// site's own live sections (events calendar, flyers and photos, albums in Albums.tsx) and contact form when the site has them, and a form
+// live sections (events calendar, flyers and photos, albums in Albums.tsx) and contact form when the site has them, and a form
 // hosted elsewhere shown in a frame (EmbeddedForm.tsx), a phones-only share button (Share.tsx), and a dated updates list (UpdatesLog.tsx). Phone and desktop: each
 // block's own responsive layout (stacked on phone, two columns on large screens). No shadcn components in the blocks written here (ContactSection.tsx and SupportCard.tsx use Card);
 // picture fields use ImagePicker (stock shadcn Button, Input, Dialog).
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
-// and the live sections. Never fetches on its own.
+// and the data for the live sections. Every block is offered on every site. Never fetches on its own.
 import type { ComponentType, ReactNode } from 'react';
 import type { Config } from '@puckeditor/core';
 import { imageField, type MediaLibrary } from './ImagePicker';
 import { createContactFormBlock, type ContactFormProps, type ContactFormSubmit } from './ContactForm';
 import { embeddedFormBlock, type EmbeddedFormProps } from './EmbeddedForm';
-import { createContactSectionBlock, type ContactSectionProps } from './ContactSection';
+import { contactSectionBlock, type ContactSectionProps } from './ContactSection';
+import { splitSectionBlock, type SplitSectionProps } from './SplitSection';
 import { createSupportCardBlock, type SupportCardProps } from './SupportCard';
 import { createWidgetStackBlock, type WidgetStackProps } from './WidgetStack';
 import { createLinkCardsBlock, type LinkCardsProps } from './LinkCards';
 import { createContactCardBlock, type ContactCardProps } from './ContactCard';
 import { createIntroCardBlock, type IntroCardProps } from './IntroCard';
 import { createHighlightCardsBlock, type HighlightCardsProps } from './HighlightCards';
+import { pageHeadingBlock, type PageHeadingProps } from './PageHeading';
+import { pointListBlock, type PointListProps } from './PointList';
+import { createPriceCardsBlock, type PriceCardsProps } from './PriceCards';
+import { createCalloutBlock, type CalloutProps } from './Callout';
 import { shareBlock, type ShareProps } from './Share';
 import { updatesLogBlock, type UpdatesLogProps } from './UpdatesLog';
+import { showChoices } from './showChoices';
+import { notConnected } from './NotConnected';
+import { createGalleryBlock, type GalleryProps, type GallerySource } from './Gallery';
+import { createWeekGuideBlock, type LoadWeekGigs, type WeekGuideProps } from './WeekGuide';
+import { createBirthdayTickerBlock, createAlertTickerBlock, type LoadMessage } from './Tickers';
+import { poweredByAIBlock, type PoweredByAIProps } from './PoweredByAI';
+import {
+  createSolutionListBlock, createCalculatorBlock, createSponsorRequestBlock, createAppDocumentBlock, shareLinkBlock, routeSelectorBlock,
+  type SolutionsSource, type Calculators, type SponsorSource, type AppDocsSource, type AppDocumentKind,
+} from './AppBlocks';
+import { createCalendarBlock, type CalendarProps, type EventsSource } from './EventsCalendar';
 import { createAlbumsBlock, type AlbumsProps, type LoadAlbums } from './Albums';
 import { createShopBlock, type ShopProps, type ShopAdapter } from './Shop';
 import { createVideosBlock, type VideosProps, type LoadVideos } from './Videos';
@@ -39,29 +55,38 @@ export type SiteBlockProps = {
   };
   TextSection: { heading: string; paragraph1: string; paragraph2: string };
   Image: { imageUrl: string; alt: string };
-  Calendar: { title: string };
+  Calendar: CalendarProps;
   WeekGuide: WeekGuideProps;
-  Gallery: Record<string, never>;
+  Gallery: GalleryProps;
   Albums: AlbumsProps;
   Videos: VideosProps;
   ContactForm: ContactFormProps;
   EmbeddedForm: EmbeddedFormProps;
   ContactSection: ContactSectionProps;
+  SplitSection: SplitSectionProps;
   SupportCard: SupportCardProps;
   WidgetStack: WidgetStackProps;
   LinkCards: LinkCardsProps;
   ContactCard: ContactCardProps;
   IntroCard: IntroCardProps;
   HighlightCards: HighlightCardsProps;
+  PageHeading: PageHeadingProps;
+  PointList: PointListProps;
+  PriceCards: PriceCardsProps;
+  Callout: CalloutProps;
   Share: ShareProps;
   Shop: ShopProps;
   UpdatesLog: UpdatesLogProps;
+  BirthdayTicker: Record<string, never>;
+  AlertTicker: Record<string, never>;
+  PoweredByAI: PoweredByAIProps;
+  SolutionList: Record<string, never>;
+  Calculator: { kind: string };
+  SponsorRequest: { label: string };
+  AppDocument: { kind: AppDocumentKind };
+  ShareLink: Record<string, never>;
+  RouteSelector: { heading: string; question: string; max: number };
 };
-
-// The site's live week-at-a-glance listing (this week's events, one box per day) with a notes box after the days.
-// The block holds only the wording; the site's own component fetches the events and lays them out.
-// notes is the notes box's formatted text (bold, lists, links), already turned into page content by the editor.
-export type WeekGuideProps = { title: string; notesHeading: string; notesHighlight: string; notes: ReactNode };
 
 export interface SiteBlocksOptions {
   // The site's link to one of its own pages (for example react-router's Link).
@@ -70,32 +95,30 @@ export interface SiteBlocksOptions {
   EditorFrame: ComponentType<{ children: ReactNode }>;
   // Upload and choose pictures through the site's own server.
   media: MediaLibrary;
-  // The site's live sections; a block is offered only when the site passes it. The events calendar gets the block's
-  // page title (empty = no title) and shows it above the calendar in the site's own heading style.
-  Calendar?: ComponentType<{ title: string }>;
-  WeekGuide?: ComponentType<WeekGuideProps>;
-  Gallery?: ComponentType;
-  // Loads the site's albums (always live, never saved in the page); the Albums block is offered only when the site passes it.
+  // What the site has to show. EVERY block is offered on every site whether or not its data is passed; a block with
+  // nothing connected shows a note in the editor and nothing on the public page. Never add an option that hides a block.
+  // The events calendar's events, usual view and list card style (EventsCalendar.tsx).
+  events?: EventsSource;
+  // Flyer and photo loaders and card style (Gallery.tsx).
+  gallery?: GallerySource;
+  // This week's events (WeekGuide.tsx).
+  weekGigs?: LoadWeekGigs;
+  // The site's albums and videos (always live, never saved in the page).
   loadAlbums?: LoadAlbums;
-  // Loads the site's videos (always live, never saved in the page); the Videos block is offered only when the site passes it.
   loadVideos?: LoadVideos;
-  // How the site sends a contact form message; the Contact form block is offered only when the site passes it.
+  // How the site sends a contact form message.
   submitContact?: ContactFormSubmit;
-  // The site's shop (products, layout choice, checkout); the Shop block is offered only when the site passes it.
+  // The site's shop (products, layout choice, checkout).
   shop?: ShopAdapter;
-  // Offers the "Contact section with form" block; the values are what a newly added one starts with ({} = empty).
-  contactSection?: Partial<ContactSectionProps>;
-  // Offers the "Support card" block; the values are what a newly added one starts with ({} = empty).
-  supportCard?: Partial<SupportCardProps>;
-  // Offers the "Widget stack" block; the values are what a newly added one starts with ({} = empty).
-  widgetStack?: Partial<WidgetStackProps>;
-  // Offers the "Link cards" block; the values are what a newly added one starts with ({} = empty).
-  linkCards?: Partial<LinkCardsProps>;
-  // Offers the "Contact card" block; the values are what a newly added one starts with ({} = empty).
-  contactCard?: Partial<ContactCardProps>;
-  // Offer the "Intro card" and "Highlight cards" blocks; the values are what newly added ones start with.
-  introCard?: Partial<IntroCardProps>;
-  highlightCards?: Partial<HighlightCardsProps>;
+  // Today's words for the two scrolling bars (Tickers.tsx).
+  birthdayMessage?: LoadMessage;
+  alertMessage?: LoadMessage;
+  alertSample?: string;
+  // Lists, calculators and request forms (AppBlocks.tsx).
+  solutions?: SolutionsSource;
+  calculators?: Calculators;
+  sponsor?: SponsorSource;
+  appDocs?: AppDocsSource;
 }
 
 // Shown only inside the editor when a block has nothing filled in yet, so the owner can see and click it.
@@ -104,10 +127,13 @@ function EmptyHint({ isEditing, text }: { isEditing: boolean; text: string }) {
   return <div className="rounded-2xl border border-dashed border-theme-muted/50 p-8 text-center text-theme-muted">{text}</div>;
 }
 
-export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide, Gallery, loadAlbums, loadVideos, submitContact, shop, contactSection, supportCard, widgetStack, linkCards, contactCard, introCard, highlightCards }: SiteBlocksOptions): Config<SiteBlockProps> {
+export function createSiteBlocks({
+  Link, EditorFrame, media, events, gallery, weekGigs, loadAlbums, loadVideos, submitContact, shop,
+  birthdayMessage, alertMessage, alertSample, solutions, calculators, sponsor, appDocs,
+}: SiteBlocksOptions): Config<SiteBlockProps> {
   const components: Partial<Config<SiteBlockProps>['components']> = {
     Hero: {
-      label: 'Hero picture',
+      label: 'Hero picture V1',
       fields: {
         imageUrl: imageField('Picture', media),
         alt: { type: 'text', label: 'Picture description' },
@@ -125,7 +151,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
       defaultProps: { imageUrl: '', alt: '', title: '', subtitle: '', dimPicture: true },
       render: ({ imageUrl, alt, title, subtitle, dimPicture, puck }) => {
         const dim = dimPicture !== false;
-        if (!imageUrl && !title && !subtitle) return <EmptyHint isEditing={puck.isEditing} text="Hero picture: add a picture and title in the panel on the right." />;
+        if (!imageUrl && !title && !subtitle) return <EmptyHint isEditing={puck.isEditing} text="Hero picture V1: add a picture and title in the panel on the right." />;
         return (
           <div className="relative rounded-[40px] overflow-hidden h-[500px] md:h-[700px] border border-theme-text/5 shadow-2xl bg-theme-ink">
             {imageUrl && <img src={imageUrl} alt={alt} className={dim ? 'w-full h-full object-contain brightness-[70%] contrast-110' : 'w-full h-full object-contain'} />}
@@ -141,7 +167,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
       },
     },
     AboutSection: {
-      label: 'Text with buttons and picture',
+      label: 'Text with buttons and picture V1',
       fields: {
         heading: { type: 'text', label: 'Heading' },
         headingColor: {
@@ -163,7 +189,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
       },
       defaultProps: { heading: '', paragraph1: '', paragraph2: '', button1Label: '', button1Link: '', button2Label: '', button2Link: '', imageUrl: '', imageAlt: '', headingColor: 'accent' },
       render: ({ heading, headingColor, paragraph1, paragraph2, button1Label, button1Link, button2Label, button2Link, imageUrl, imageAlt, puck }) => {
-        if (!heading && !paragraph1 && !paragraph2) return <EmptyHint isEditing={puck.isEditing} text="Text with buttons: add a heading and text in the panel on the right." />;
+        if (!heading && !paragraph1 && !paragraph2) return <EmptyHint isEditing={puck.isEditing} text="Text with buttons and picture V1: add a heading and text in the panel on the right." />;
         const showButtons = (button1Label && button1Link) || (button2Label && button2Link);
         return (
           <div className="grid lg:grid-cols-2 gap-20 items-center px-4">
@@ -196,7 +222,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
       },
     },
     TextSection: {
-      label: 'Text section',
+      label: 'Text section V1',
       fields: {
         heading: { type: 'text', label: 'Heading' },
         paragraph1: { type: 'textarea', label: 'First paragraph' },
@@ -204,7 +230,7 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
       },
       defaultProps: { heading: '', paragraph1: '', paragraph2: '' },
       render: ({ heading, paragraph1, paragraph2, puck }) => {
-        if (!heading && !paragraph1 && !paragraph2) return <EmptyHint isEditing={puck.isEditing} text="Text section: add a heading and text in the panel on the right." />;
+        if (!heading && !paragraph1 && !paragraph2) return <EmptyHint isEditing={puck.isEditing} text="Text section V1: add a heading and text in the panel on the right." />;
         return (
           <div className="space-y-8 px-4">
             {heading && <h2 className="text-5xl font-header text-brand-gold uppercase tracking-tighter italic">{heading}</h2>}
@@ -215,53 +241,59 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
       },
     },
     Image: {
-      label: 'Picture',
+      label: 'Picture V1',
       fields: {
         imageUrl: imageField('Picture', media),
         alt: { type: 'text', label: 'Picture description' },
       },
       defaultProps: { imageUrl: '', alt: '' },
       render: ({ imageUrl, alt, puck }) => {
-        if (!imageUrl) return <EmptyHint isEditing={puck.isEditing} text="Picture: add a picture in the panel on the right." />;
+        if (!imageUrl) return <EmptyHint isEditing={puck.isEditing} text="Picture V1: add a picture in the panel on the right." />;
         return <img src={imageUrl} alt={alt} className="rounded-[32px] shadow-2xl w-full h-auto border border-theme-text/5" />;
       },
     },
     EmbeddedForm: embeddedFormBlock,
+    SplitSection: splitSectionBlock,
+    ContactSection: contactSectionBlock,
     Share: shareBlock,
     UpdatesLog: updatesLogBlock,
   };
-  if (Calendar) components.Calendar = {
-    label: 'Events calendar',
-    fields: { title: { type: 'text', label: 'Title above the calendar (optional)' } },
-    defaultProps: { title: '' },
-    render: ({ title }) => <Calendar title={title} />,
-  };
-  if (WeekGuide) components.WeekGuide = {
-    label: 'Weekly events guide',
-    fields: {
-      title: { type: 'text', label: 'Title above the week (optional)' },
-      notesHeading: { type: 'text', label: 'Notes box heading' },
-      notesHighlight: { type: 'textarea', label: 'Notes box first line (highlighted)' },
-      // Links open in the same tab, like the site's own links.
-      notes: { type: 'richtext', label: 'Notes box text', options: { link: { HTMLAttributes: { target: null, rel: null } } } },
-    },
-    defaultProps: { title: '', notesHeading: '', notesHighlight: '', notes: '' },
-    render: ({ title, notesHeading, notesHighlight, notes }) => (
-      <WeekGuide title={title} notesHeading={notesHeading} notesHighlight={notesHighlight} notes={notes} />
-    ),
-  };
-  if (Gallery) components.Gallery = { label: 'Flyers and photos', fields: {}, render: () => <Gallery /> };
-  if (loadAlbums) components.Albums = createAlbumsBlock(loadAlbums);
-  if (loadVideos) components.Videos = createVideosBlock(loadVideos);
-  if (submitContact) components.ContactForm = createContactFormBlock(submitContact);
-  if (shop) components.Shop = createShopBlock(shop);
-  if (contactSection) components.ContactSection = createContactSectionBlock(contactSection);
-  if (supportCard) components.SupportCard = createSupportCardBlock(supportCard);
-  if (widgetStack) components.WidgetStack = createWidgetStackBlock(widgetStack);
-  if (linkCards) components.LinkCards = createLinkCardsBlock(Link, linkCards);
-  if (contactCard) components.ContactCard = createContactCardBlock(contactCard);
-  if (introCard) components.IntroCard = createIntroCardBlock(Link, media, introCard);
-  if (highlightCards) components.HighlightCards = createHighlightCardsBlock(Link, highlightCards);
+  components.Calendar = events
+    ? createCalendarBlock(events)
+    : notConnected(createCalendarBlock({ load: async () => [], defaultView: 'list' }), 'this site has no events list connected yet.');
+  components.WeekGuide = createWeekGuideBlock(weekGigs);
+  components.Gallery = createGalleryBlock(gallery);
+  components.Albums = loadAlbums
+    ? createAlbumsBlock(loadAlbums)
+    : notConnected(createAlbumsBlock(async () => []), 'this site has no album list connected yet.');
+  components.Videos = loadVideos
+    ? createVideosBlock(loadVideos)
+    : notConnected(createVideosBlock(async () => []), 'this site has no video list connected yet.');
+  components.ContactForm = submitContact
+    ? createContactFormBlock(submitContact)
+    : notConnected(createContactFormBlock(async () => {}), 'this site has nowhere to send messages yet, so the form is not shown to visitors.');
+  components.Shop = shop
+    ? createShopBlock(shop)
+    : notConnected(createShopBlock({ loadProducts: async () => [], loadViewMode: async () => null, startCheckout: async () => '' }), 'this site has no shop connected yet.');
+  components.SupportCard = createSupportCardBlock({});
+  components.WidgetStack = createWidgetStackBlock({});
+  components.LinkCards = createLinkCardsBlock(Link, {});
+  components.ContactCard = createContactCardBlock({});
+  components.IntroCard = createIntroCardBlock(Link, media, {});
+  components.HighlightCards = createHighlightCardsBlock(Link, {});
+  components.PageHeading = pageHeadingBlock;
+  components.PointList = pointListBlock;
+  components.PriceCards = createPriceCardsBlock(Link, sponsor);
+  components.Callout = createCalloutBlock(Link);
+  components.BirthdayTicker = createBirthdayTickerBlock(birthdayMessage);
+  components.AlertTicker = createAlertTickerBlock(alertMessage, alertSample);
+  components.PoweredByAI = poweredByAIBlock;
+  components.SolutionList = createSolutionListBlock(solutions);
+  components.Calculator = createCalculatorBlock(calculators);
+  components.SponsorRequest = createSponsorRequestBlock(sponsor);
+  components.AppDocument = createAppDocumentBlock(appDocs);
+  components.ShareLink = shareLinkBlock;
+  components.RouteSelector = routeSelectorBlock;
 
   return {
     root: {
@@ -271,6 +303,6 @@ export function createSiteBlocks({ Link, EditorFrame, media, Calendar, WeekGuide
         return puck.isEditing ? <EditorFrame>{blocks}</EditorFrame> : blocks;
       },
     },
-    components: components as Config<SiteBlockProps>['components'],
+    components: showChoices(components as Config['components']) as unknown as Config<SiteBlockProps>['components'],
   };
 }

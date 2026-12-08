@@ -15,7 +15,16 @@
     "./editor": "./src/editor/index.ts",
     "./blocks": "./src/blocks/index.ts",
     "./site-theme.css": "./src/site-theme.css",
+    "./site-colors.css": "./src/site-colors.css",
     "./admin": "./src/admin.ts",
+    "./media": {
+      "types": "./src/media.d.ts",
+      "default": "./src/media.js"
+    },
+    "./tickers": {
+      "types": "./src/tickers.d.ts",
+      "default": "./src/tickers.js"
+    },
     "./accounts": {
       "types": "./src/accounts.d.ts",
       "default": "./src/accounts.js"

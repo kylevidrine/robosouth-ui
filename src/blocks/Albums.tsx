@@ -63,7 +63,7 @@ function AlbumsSection({ heading, subheading, loadAlbums }: AlbumsProps & { load
 
 export function createAlbumsBlock(loadAlbums: LoadAlbums): ComponentConfig<AlbumsProps> {
   return {
-    label: 'Albums',
+    label: 'Albums V1',
     fields: {
       heading: { type: 'text', label: 'Heading (optional)' },
       subheading: { type: 'text', label: 'Subheading (optional)' },

@@ -1,8 +1,8 @@
 // "Contact card" block for the website editor: a narrow digital business card with a small label, a name, a
 // "save contact" button for a contact file, and one button per way to reach them. Phone and desktop: one centered
 // column. Stock shadcn Card and button styles (the site needs card and button installed) with lucide-react icons.
-// Colors: shadcn theme variables only. Offered only when the site passes contactCard to createSiteBlocks; the values it
-// passes are what a newly added block starts with, so no person's details are built in here.
+// Colors and fonts: shadcn theme variables only; "site-colors" and "site-heading" (site-theme.css) make them follow a
+// website's saved colors and heading font. Every site gets it, empty.
 import type { ComponentConfig } from '@puckeditor/core';
 import { Download, Globe, Link2, Mail, Music2, Phone } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
@@ -32,7 +32,7 @@ const safe = (url: string) => /^(tel:|mailto:|https:\/\/|\/(?!\/))/.test(url);
 
 export function createContactCardBlock(startingValues: Partial<ContactCardProps>): ComponentConfig<ContactCardProps> {
   return {
-    label: 'Contact card',
+    label: 'Contact card V1',
     fields: {
       label: { type: 'text', label: 'Small label at the top' },
       sublabel: { type: 'text', label: 'Line under the label' },
@@ -69,12 +69,12 @@ export function createContactCardBlock(startingValues: Partial<ContactCardProps>
           : <></>;
       }
       return (
-        <div className="mx-auto w-full max-w-sm">
+        <div className="site-colors mx-auto w-full max-w-sm">
           <Card className="py-6 text-center">
             <CardContent className="px-6">
               {label && <p className="text-xs font-semibold uppercase tracking-widest text-primary">{label}</p>}
               {sublabel && <p className="mb-4 text-sm text-muted-foreground">{sublabel}</p>}
-              {name && <h1 className="mb-6 text-2xl font-bold text-foreground">{name}</h1>}
+              {name && <h1 className="site-heading mb-6 text-2xl font-bold text-foreground">{name}</h1>}
               {saveLabel && saveFile && safe(saveFile) && (
                 <a href={saveFile} className={`${buttonVariants()} mb-6 h-12 w-full gap-2 text-base font-semibold`}>
                   <Download className="size-5" />

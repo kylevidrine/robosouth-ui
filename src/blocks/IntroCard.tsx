@@ -1,8 +1,7 @@
 // "Intro card" block for the website editor: a card with a heading, text, up to two buttons that open pages, a row of
 // headline numbers and a square picture. Phone: stacked, picture last; wider screens: picture beside the text.
 // Stock shadcn Card and button styles (the site needs card and button installed). Colors: shadcn theme variables only.
-// Offered only when the site passes introCard to createSiteBlocks; the values it passes are what a newly added block
-// starts with.
+// Every site gets it, empty.
 import type { ComponentType, ReactNode } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
 import { ArrowRight } from 'lucide-react';
@@ -26,11 +25,11 @@ const EMPTY: IntroCardProps = {
   heading: '', text: '', button1Label: '', button1Link: '', button2Label: '', button2Link: '', stats: [], imageUrl: '', imageAlt: '',
 };
 
-type LinkComponent = ComponentType<{ to: string; className?: string; children: ReactNode }>;
+type LinkComponent = ComponentType<{ to: string; className: string; children: ReactNode }>;
 
 export function createIntroCardBlock(Link: LinkComponent, media: MediaLibrary, startingValues: Partial<IntroCardProps>): ComponentConfig<IntroCardProps> {
   return {
-    label: 'Intro card',
+    label: 'Intro card V1',
     fields: {
       heading: { type: 'text', label: 'Heading' },
       text: { type: 'textarea', label: 'Text' },
@@ -56,12 +55,12 @@ export function createIntroCardBlock(Link: LinkComponent, media: MediaLibrary, s
           : <></>;
       }
       return (
-        <div className="mx-auto w-full max-w-5xl">
+        <div className="site-colors mx-auto w-full max-w-5xl">
           <Card className="py-6 md:py-10">
             <CardContent className="px-6 md:px-10">
               <div className="flex flex-col gap-8 md:flex-row md:items-center md:gap-12">
                 <div className="min-w-0 flex-1">
-                  {heading && <h1 className="mb-4 text-3xl font-bold tracking-tight text-foreground md:text-4xl">{heading}</h1>}
+                  {heading && <h1 className="site-heading mb-4 text-3xl font-bold tracking-tight text-foreground md:text-4xl">{heading}</h1>}
                   {text && <p className="mb-7 max-w-xl whitespace-pre-line text-base leading-relaxed text-muted-foreground">{text}</p>}
                   <div className="flex flex-wrap gap-3">
                     {button1Label && button1Link && (
