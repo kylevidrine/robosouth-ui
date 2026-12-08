@@ -36,7 +36,8 @@ export interface AdminUserRow {
 
 // Optional changes an app can make to the standard list. Every field is optional, so an app that passes nothing gets the standard list.
 export interface AdminTableOptions {
-  // Plans offered in the Plan list, by value (none, beta, paid). Default: all three.
+  // Plans offered in the Plan list, by value. Default: none, beta, paid. An app that sells the three packages passes
+  // none, beta, basic, pro, growth; its rows then carry the bought package, or paid when no package is on record.
   plans?: string[];
   // Extra columns after Last sign-in.
   extraColumns?: { header: string; render: (row: AdminUserRow) => ReactNode; className?: string }[];
@@ -58,11 +59,12 @@ interface AdminUsersTableProps {
   options?: AdminTableOptions;
 }
 
-const PLAN_LABEL: Record<string, string> = { none: 'No access', beta: 'Beta', paid: 'Paid' };
+const PLAN_LABEL: Record<string, string> = { none: 'No access', beta: 'Trial', paid: 'Paid', basic: 'Basic', pro: 'Pro', growth: 'Growth' };
+const DEFAULT_PLANS = ['none', 'beta', 'paid'];
 const when = (d: string) => (d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '-');
 
 export function AdminUsersTable({ authFetch, currentEmail, options = {} }: AdminUsersTableProps) {
-  const planKeys = options.plans ?? Object.keys(PLAN_LABEL);
+  const planKeys = options.plans ?? DEFAULT_PLANS;
   const extraColumns = options.extraColumns ?? [];
   const flags = options.flags ?? [];
   const colCount = 8 + extraColumns.length + flags.length;
