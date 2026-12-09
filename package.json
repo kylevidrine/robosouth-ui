@@ -19,7 +19,7 @@
     "./site-theme.css": "./src/site-theme.css",
     "./site-colors.css": "./src/site-colors.css",
     "./admin": "./src/admin.ts",
-    "./special-delete": "./src/frame/SpecialDeleteDialog.tsx",
+    "./special-delete": "./src/special-delete.ts",
     "./media": {
       "types": "./src/media.d.ts",
       "default": "./src/media.js"
