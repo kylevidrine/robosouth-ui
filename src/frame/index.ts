@@ -16,6 +16,7 @@ export { LegalShell, LegalSection, LegalMail, SUPPORT_EMAIL } from './LegalShell
 export { AdminConsole } from './AdminConsole';
 export type { AdminAuthLook } from './AdminConsole';
 export { AdminUsersTable } from './AdminUsersTable';
+export { SpecialDeleteDialog } from './SpecialDeleteDialog';
 export type { AdminUserRow, AdminTableOptions } from './AdminUsersTable';
 export { TablePager } from './TablePager';
 export { AddressAutocomplete } from './AddressAutocomplete';

@@ -21,3 +21,25 @@ export function shouldAutoProtect(email) {
 export function protectionBlocksSelfDelete(email, isProtected) {
   return !!isProtected && !shouldAutoProtect(email);
 }
+
+// Accounts an admin can only delete after typing the email address: the app store reviewer logins and Kyle's own.
+// This is an extra stop on top of Protected, not a ban. A person's own "delete my account" does not use it.
+export const SPECIAL_ACCOUNT_EMAILS = [
+  'applereview@robosouthla.com',
+  'androidreview@robosouthla.com',
+  'googlereview@robosouthla.com',
+  'kylemvidrine@gmail.com',
+  'kylevidrine@me.com',
+  'kylevidrine@robosouthla.com',
+];
+
+const clean = (v) => String(v ?? '').trim().toLowerCase();
+
+export function isSpecialAccount(email) {
+  return SPECIAL_ACCOUNT_EMAILS.includes(clean(email));
+}
+
+// True when the delete may go ahead: the account is not special, or the typed text is its email address.
+export function specialDeleteConfirmed(email, typed) {
+  return !isSpecialAccount(email) || clean(typed) === clean(email);
+}

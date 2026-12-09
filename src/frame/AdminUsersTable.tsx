@@ -1,6 +1,7 @@
 // Shared admin Users list, modeled on the AI Accountant's: search box, table with a plan Select, a Protected checkbox and
 // a Delete button with a confirmation dialog, then the shared pager. Only a protected account, or the signed-in admin's
 // own account, cannot be deleted (the button is disabled and the server refuses as well). An unprotected admin can be deleted.
+// A special account (accounts.js) gets SpecialDeleteDialog instead, and DELETE also carries {confirmEmail}.
 // The app supplies authFetch (adds the sign-in token) and its server routes under /api/admin/users:
 // GET (list), DELETE {email}, PUT /plan {email, plan}, PUT /protected {email, protected}.
 // Stock shadcn components of each app: Table, Input, Badge, Button, Checkbox, Select, AlertDialog, Spinner, sonner toast.
@@ -18,6 +19,8 @@ import { Input } from '@/components/ui/input';
 import { Spinner } from '@/components/ui/spinner';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { TablePager } from './TablePager';
+import { SpecialDeleteDialog } from './SpecialDeleteDialog';
+import { isSpecialAccount } from '../accounts';
 
 export interface AdminUserRow {
   email: string;
@@ -90,12 +93,12 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
       .catch((err) => setError(err.message));
   }, [authFetch, reload]);
 
-  const confirmDelete = async () => {
+  const confirmDelete = async (confirmEmail?: string) => {
     if (!toDelete) return;
     setDeleting(true);
     setDeleteError('');
     try {
-      const r = await authFetch('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: toDelete.email, id: toDelete.id }) });
+      const r = await authFetch('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: toDelete.email, id: toDelete.id, confirmEmail }) });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         setDeleteError(d.error || 'Could not delete that account.');
@@ -259,7 +262,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <AlertDialog open={!!toDelete} onOpenChange={(o) => { if (!o) setToDelete(null); }}>
+      <AlertDialog open={!!toDelete && !isSpecialAccount(toDelete.email)} onOpenChange={(o) => { if (!o) setToDelete(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {toDelete?.name || toDelete?.email}?</AlertDialogTitle>
@@ -274,6 +277,13 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
+      <SpecialDeleteDialog
+        email={toDelete && isSpecialAccount(toDelete.email) ? toDelete.email : null}
+        busy={deleting}
+        error={deleteError}
+        onCancel={() => setToDelete(null)}
+        onConfirm={(typed) => void confirmDelete(typed)}
+      />
     </div>
   );
 }
