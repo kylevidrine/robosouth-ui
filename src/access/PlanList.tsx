@@ -1,6 +1,5 @@
-// The plans an app sells, each with its price, billing interval and its own buy button, then the features every plan
-// includes. Phone: the plans are stacked. Desktop: side by side. Prices and features come from the app (never from here);
-// a plan with no price shows just its name and button.
+// The plans an app sells, each with its price, billing interval and its own buy button. Phone: the plans are stacked.
+// Desktop: side by side. Prices come from the app (never from here); a plan with no price shows just its name and button.
 // Stock shadcn components: Card, Button.
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,8 +19,6 @@ export type PlanListProps = {
   // Leave out to show the plans without buy buttons (buying switched off).
   onBuy?: (id: string) => void;
   busy?: boolean;
-  featuresTitle?: string;
-  features?: string[];
 };
 
 // amount is in the currency's smallest unit, as Stripe sends it (cents for dollars).
@@ -44,7 +41,7 @@ function Features({ items }: { items: string[] }) {
   );
 }
 
-export function PlanList({ plans, onBuy, busy, featuresTitle = 'Every plan includes', features }: PlanListProps) {
+export function PlanList({ plans, onBuy, busy }: PlanListProps) {
   return (
     <div className="flex w-full flex-col gap-4">
       <div className="flex w-full flex-col gap-3 md:flex-row md:items-stretch">
@@ -70,12 +67,6 @@ export function PlanList({ plans, onBuy, busy, featuresTitle = 'Every plan inclu
           </Card>
         ))}
       </div>
-      {features && features.length > 0 && (
-        <div className="flex flex-col items-center gap-1">
-          <p className="text-sm font-medium">{featuresTitle}</p>
-          <Features items={features} />
-        </div>
-      )}
     </div>
   );
 }

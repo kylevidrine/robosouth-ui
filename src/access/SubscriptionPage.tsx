@@ -69,7 +69,7 @@ export function SubscriptionPage({
         {logo}
         <p className="text-sm font-semibold">{appName}</p>
         <h1 className="text-2xl font-bold">{title}</h1>
-        <p className="text-base text-muted-foreground">{description ?? `Pick a plan to use ${appName}.`}</p>
+        {description && <p className="text-base text-muted-foreground">{description}</p>}
         <p className="text-sm text-muted-foreground break-all">Signed in as {name ? `${name}, ` : ''}{email}</p>
         {notice && <p className="text-sm">{notice}</p>}
         <PlanList {...planProps} />
