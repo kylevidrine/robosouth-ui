@@ -1,4 +1,4 @@
-// Full-screen page for a signed-in account whose full access has ended and that has no plan: who is signed in, the plans
+// Full-screen page for a signed-in account that has no full access and no plan: who is signed in, the plans
 // (PlanList), then Privacy Policy, Terms of Use, Delete my account and Sign out. Nothing here needs a purchase: the person
 // can always delete the account or sign out. The Terms of Use link shows only when termsHref is passed.
 // Phone: one column with the plans stacked. Desktop: the plans side by side. The page scrolls itself.
@@ -38,7 +38,7 @@ export type SubscriptionPageProps = PlanListProps & {
 };
 
 export function SubscriptionPage({
-  logo, appName, name, email, title = 'Choose a plan', description = 'Your full access has ended. Choose a plan to keep going.',
+  logo, appName, name, email, title = 'Choose a plan', description,
   notice, error, onManageSubscription, onDeleteAccount, onSignOut, privacyHref = '/privacy', termsHref, supportHref = '/support',
   ...planProps
 }: SubscriptionPageProps) {
@@ -69,7 +69,7 @@ export function SubscriptionPage({
         {logo}
         <p className="text-sm font-semibold">{appName}</p>
         <h1 className="text-2xl font-bold">{title}</h1>
-        <p className="text-base text-muted-foreground">{description}</p>
+        <p className="text-base text-muted-foreground">{description ?? `Pick a plan to use ${appName}.`}</p>
         <p className="text-sm text-muted-foreground break-all">Signed in as {name ? `${name}, ` : ''}{email}</p>
         {notice && <p className="text-sm">{notice}</p>}
         <PlanList {...planProps} />
