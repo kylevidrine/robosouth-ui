@@ -1,5 +1,5 @@
 // The website editor's home, top to bottom: one Pages box (every page as a row with View, Edit and Delete, plus the New page form),
-// then separate boxes for Site header & footer, Site colors, Media library (and the flyer row). Delete asks first (AlertDialog) and reports the result in a toast.
+// then separate boxes for Left menu (only when the site passes onEditMenu), Site header & footer, Site colors, Media library (and the flyer row). Delete asks first (AlertDialog) and reports the result in a toast.
 // An Upload flyer row opens FlyerUploadForm when the site passes onUploadFlyer; when it also passes the three flyer list
 // functions, the row has a View flyers button that opens FlyerList (every flyer, with delete).
 // Phone and desktop: one column of rows (EditorShell). Stock shadcn Card, Button, Input, AlertDialog, Dialog, Label and Sonner (Toaster).
@@ -46,6 +46,8 @@ interface EditorPageListProps {
   // Opens the media library; the Media library row is shown only when the site offers it.
   onEditMedia?: () => void;
   onViewSite: () => void;
+  // Opens the site's left menu screen; the Left menu box is shown only when the site offers it.
+  onEditMenu?: () => void;
   // Saves an uploaded flyer on the site's server; the Upload flyer row is shown only when the site offers it.
   onUploadFlyer?: (flyer: FlyerUpload) => Promise<void>;
   // The flyer list (View flyers button) is shown only when the site passes all three of these.
@@ -57,7 +59,7 @@ interface EditorPageListProps {
 }
 
 export function EditorPageList({
-  email, features, pages, error, pagePath, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage,
+  email, features, pages, error, pagePath, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditMenu, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage,
 }: EditorPageListProps) {
   const [newSlug, setNewSlug] = useState('');
   const [toDelete, setToDelete] = useState<string | null>(null);
@@ -148,6 +150,18 @@ export function EditorPageList({
               </div>
               <p className="text-xs text-muted-foreground">Lowercase letters, numbers and dashes.{valid && ` Visitors will see it at ${pagePath(newSlug)}.`}</p>
             </form>
+          </CardContent>
+        </Card>
+      )}
+
+      {onEditMenu && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Left menu</CardTitle>
+            <CardDescription>The headings and pages in the menu on the left of the site</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={onEditMenu}>Edit</Button>
           </CardContent>
         </Card>
       )}
