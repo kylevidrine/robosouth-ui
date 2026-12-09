@@ -6,6 +6,7 @@ This is a shared component library (@robosouth/ui), not an app. Several apps imp
 - Sign-in pieces live in src and are exported from src/index.ts.
 - The website editor screen lives in src/editor; the website editor's blocks, picture picker and site header config live in src/blocks (exported as ./blocks).
 - App frame, pages, tables, forms and admin pieces live in src/frame and are exported from src/frame/index.ts.
+- Screens for the shared app access service (subscription screen, plan list, launch pop-ups) live in src/access (./access).
 - In-app editing pieces live in their own entry points so apps that do not use them never need their extra components: small page helpers (client-side table, Add/Edit dialog, date picker, drop-down, cell helpers, polling, id) in src/kit (./kit); the editable grouped menu, Menu Settings page and settings store (saved through an app-supplied adapter, never the browser) in src/menu (./menu); the in-app block page builder in src/page-builder (./page-builder).
 - Export every new piece (and its exported types) from the matching index.ts.
 - Write TypeScript only: one .tsx file per piece, named after the exported component. Hooks may be .ts.

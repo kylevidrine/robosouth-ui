@@ -4,7 +4,7 @@
 // a confirmation dialog before anything happens. The app does the actual deletion in onDeleteAccount (it may return a
 // promise); while that runs the confirm button shows the busy wording and the dialog stays open, and if it throws, the
 // dialog stays open with deleteError (or the thrown message) shown. The Delete card and dialog wording is FIXED in this file
-// (DELETE_WORDING) and cannot be overridden, so every app shows the same words. Other wording comes from props.
+// (deleteWording.ts) and cannot be overridden, so every app shows the same words. Other wording comes from props.
 // Everything sits in ONE centered column: full width with side padding on a phone, a readable width centered on desktop.
 // Optional picture: the person's photo address, shown in a stock Avatar; when it is missing or fails to load, the Avatar
 // shows the first letter of the name (or email).
@@ -14,8 +14,9 @@
 // subscriptionDescription, planLabel.
 // Optional children: extra cards rendered between the Subscription card and the Delete my account card.
 // Links row: the last element of the centered column shows three stock link Buttons, Privacy Policy, Terms of Use and Support,
-// identical in every app. They go to privacyHref, termsHref and supportHref (defaults /privacy, /terms, /support) by setting
-// window.location.href, so any router works. Apps cannot change the labels or hide a link.
+// identical in every app (hideTerms leaves
+// Terms of Use out for an app that has no Terms page yet, so there is never a dead link). They go to privacyHref, termsHref and supportHref (defaults /privacy, /terms, /support) by setting
+// window.location.href, so any router works. Apps cannot change the labels or hide the other links.
 // The confirm button is a stock Button with variant="destructive" (not AlertDialogAction, whose props differ between the
 // Base UI and Radix shadcn styles), so it type-checks and shows the theme's red in both styles.
 // Stock shadcn components: Card, Button, Label, AlertDialog, Avatar (apps without it: npx shadcn@latest add avatar).
@@ -33,6 +34,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
+import { DELETE_WORDING } from './deleteWording';
 
 interface SettingsPageProps {
   name: string;
@@ -58,18 +60,9 @@ interface SettingsPageProps {
   privacyHref?: string;
   termsHref?: string;
   supportHref?: string;
+  // The app has no Terms of Use page yet.
+  hideTerms?: boolean;
 }
-
-// Fixed wording for the Delete card and its dialog. Not props on purpose: every app shows exactly the same words.
-const DELETE_WORDING = {
-  deleteLabel: 'Delete my account',
-  deleteHint: 'Permanently delete your account and everything saved with it. This cannot be undone.',
-  confirmTitle: 'Delete your account?',
-  confirmDescription: 'This permanently deletes your account and everything saved with it. It cannot be undone.',
-  confirmLabel: 'Delete my account',
-  busyLabel: 'Deleting…',
-  cancelLabel: 'Cancel',
-};
 
 export function SettingsPage({
   name,
@@ -89,6 +82,7 @@ export function SettingsPage({
   privacyHref = '/privacy',
   termsHref = '/terms',
   supportHref = '/support',
+  hideTerms,
 }: SettingsPageProps) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -161,7 +155,7 @@ export function SettingsPage({
       </Card>
       <div className="flex justify-center gap-1">
         <Button type="button" variant="link" size="sm" onClick={() => { window.location.href = privacyHref; }}>Privacy Policy</Button>
-        <Button type="button" variant="link" size="sm" onClick={() => { window.location.href = termsHref; }}>Terms of Use</Button>
+        {!hideTerms && <Button type="button" variant="link" size="sm" onClick={() => { window.location.href = termsHref; }}>Terms of Use</Button>}
         <Button type="button" variant="link" size="sm" onClick={() => { window.location.href = supportHref; }}>Support</Button>
       </div>
       <AlertDialog open={open} onOpenChange={(o) => { if (!busy) setOpen(o); }}>

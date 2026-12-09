@@ -7,7 +7,8 @@ import { Separator } from '@/components/ui/separator';
 
 export const SUPPORT_EMAIL = 'info@robosouthla.com';
 
-export function LegalShell({ appName, title, subtitle, children }: { appName: string; title: string; subtitle: string; children: ReactNode }) {
+// hideTerms: the app has no Terms of Use page yet, so no link to it.
+export function LegalShell({ appName, title, subtitle, children, hideTerms }: { appName: string; title: string; subtitle: string; children: ReactNode; hideTerms?: boolean }) {
   return (
     <div className="fixed inset-0 overflow-y-auto bg-background text-foreground">
       <div className="mx-auto flex w-full max-w-2xl flex-col gap-4 p-4">
@@ -20,7 +21,7 @@ export function LegalShell({ appName, title, subtitle, children }: { appName: st
         <div className="flex flex-wrap items-center justify-center gap-1 pb-6">
           <Button variant="link" nativeButton={false} render={<a href="/" />}>Back to {appName}</Button>
           <Button variant="link" nativeButton={false} render={<a href="/privacy" />}>Privacy Policy</Button>
-          <Button variant="link" nativeButton={false} render={<a href="/terms" />}>Terms of Use</Button>
+          {!hideTerms && <Button variant="link" nativeButton={false} render={<a href="/terms" />}>Terms of Use</Button>}
           <Button variant="link" nativeButton={false} render={<a href="/support" />}>Support</Button>
         </div>
       </div>

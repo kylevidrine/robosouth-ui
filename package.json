@@ -9,6 +9,7 @@
     ".": "./src/index.ts",
     "./frame": "./src/frame/index.ts",
     "./splash": "./src/splash/index.ts",
+    "./access": "./src/access/index.ts",
     "./kit": "./src/kit/index.ts",
     "./menu": "./src/menu/index.ts",
     "./page-builder": "./src/page-builder/index.ts",

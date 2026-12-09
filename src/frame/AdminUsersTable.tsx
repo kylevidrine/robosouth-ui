@@ -39,6 +39,8 @@ export interface AdminTableOptions {
   // Plans offered in the Plan list, by value. Default: none, beta, paid. An app that sells the three packages passes
   // none, beta, basic, pro, growth; its rows then carry the bought package, or paid when no package is on record.
   plans?: string[];
+  // Wording for plan values, replacing or adding to the standard labels (also for a row value that is not in plans).
+  planLabels?: Record<string, string>;
   // Extra columns after Last sign-in.
   extraColumns?: { header: string; render: (row: AdminUserRow) => ReactNode; className?: string }[];
   // A small line under the email.
@@ -65,6 +67,7 @@ const when = (d: string) => (d ? new Date(d).toLocaleString('en-US', { dateStyle
 
 export function AdminUsersTable({ authFetch, currentEmail, options = {} }: AdminUsersTableProps) {
   const planKeys = options.plans ?? DEFAULT_PLANS;
+  const planLabel: Record<string, string> = { ...PLAN_LABEL, ...options.planLabels };
   const extraColumns = options.extraColumns ?? [];
   const flags = options.flags ?? [];
   const colCount = 8 + extraColumns.length + flags.length;
@@ -206,9 +209,9 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
                   <TableCell className="max-md:hidden"><div className="flex gap-1">{r.methods.map((m) => <Badge key={m} variant="outline">{m}</Badge>)}</div></TableCell>
                   <TableCell>
                     <Select value={r.plan || planKeys[0]} onValueChange={(v) => void changePlan(r, v as string)}>
-                      <SelectTrigger size="sm" className="w-28" aria-label={`Plan for ${r.name || r.email}`}><SelectValue>{PLAN_LABEL[r.plan || planKeys[0]]}</SelectValue></SelectTrigger>
+                      <SelectTrigger size="sm" className="w-28" aria-label={`Plan for ${r.name || r.email}`}><SelectValue>{planLabel[r.plan || planKeys[0]]}</SelectValue></SelectTrigger>
                       <SelectContent>
-                        {planKeys.map((value) => <SelectItem key={value} value={value}>{PLAN_LABEL[value]}</SelectItem>)}
+                        {planKeys.map((value) => <SelectItem key={value} value={value}>{planLabel[value]}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   </TableCell>
