@@ -31,7 +31,6 @@ import { OrDivider } from '../OrDivider';
 import { EmailForm } from '../EmailForm';
 import { AdminUsersTable } from './AdminUsersTable';
 import type { AdminTableOptions } from './AdminUsersTable';
-import { AccessRecordsCard } from './AccessRecordsCard';
 
 // Same look as the app's regular sign-in page. Every app passes the same values its own Login passes.
 // Colors are only for apps whose page is not on the shadcn theme yet (AMH purple, Sports navy).
@@ -70,8 +69,6 @@ interface AdminConsoleProps {
   apiBase?: string;
   // Optional changes to the Users list for apps whose accounts need more than the standard columns.
   table?: AdminTableOptions;
-  // Shows the Free access records list under the Users list (see AccessRecordsCard for the server routes it needs).
-  accessRecords?: boolean;
   // Extra cards above the Users list. Either the cards, or a function that receives authFetch (adds the sign-in token) for cards that call the app's server.
   children?: ReactNode | ((ctx: { authFetch: (input: string, init?: RequestInit) => Promise<Response> }) => ReactNode);
 }
@@ -97,7 +94,7 @@ function consoleTheme(auth?: AdminAuthLook): React.CSSProperties | undefined {
 
 type Me = { email: string; name: string; picture: string } | null;
 
-export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', apiBase = '/api/auth', table, accessRecords = false, children }: AdminConsoleProps) {
+export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', apiBase = '/api/auth', table, children }: AdminConsoleProps) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<Me>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -105,8 +102,6 @@ export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', ap
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const [deletions, setDeletions] = useState(0);
-  const [clears, setClears] = useState(0);
 
   const authFetch = React.useCallback((input: string, init: RequestInit = {}) => {
     const token = localStorage.getItem(tokenKey);
@@ -286,8 +281,7 @@ export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', ap
         </DropdownMenu>
       </header>
       {children && <div className="px-4 pt-4">{typeof children === 'function' ? children({ authFetch }) : children}</div>}
-      <AdminUsersTable authFetch={authFetch} currentEmail={user.email} options={table} onDeleted={() => setDeletions((n) => n + 1)} refreshKey={clears} />
-      {accessRecords && <AccessRecordsCard authFetch={authFetch} refreshKey={deletions} onCleared={() => setClears((n) => n + 1)} />}
+      <AdminUsersTable authFetch={authFetch} currentEmail={user.email} options={table} />
       <Toaster />
     </div>
   );

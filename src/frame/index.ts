@@ -19,7 +19,6 @@ export { AdminUsersTable } from './AdminUsersTable';
 export { SpecialDeleteDialog } from './SpecialDeleteDialog';
 export type { AdminUserRow, AdminTableOptions } from './AdminUsersTable';
 export { TablePager } from './TablePager';
-export { AccessRecordsCard } from './AccessRecordsCard';
 export { AddressAutocomplete } from './AddressAutocomplete';
 export type { AddressSuggestion, AddressParts } from './AddressAutocomplete';
 // List and detail pieces for CRM-style pages (customers, properties, jobs): tables, cards, forms, filters, selection.

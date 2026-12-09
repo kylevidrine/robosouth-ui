@@ -15,12 +15,9 @@ interface SpecialDeleteDialogProps {
   error?: string | null;
   onCancel: () => void;
   onConfirm: (typed: string) => void;
-  // Button wording for actions other than deleting an account.
-  confirmLabel?: string;
-  busyLabel?: string;
 }
 
-export function SpecialDeleteDialog({ email, busy, error, onCancel, onConfirm, confirmLabel = 'Delete', busyLabel = 'Deleting…' }: SpecialDeleteDialogProps) {
+export function SpecialDeleteDialog({ email, busy, error, onCancel, onConfirm }: SpecialDeleteDialogProps) {
   const [typed, setTyped] = useState('');
   useEffect(() => { setTyped(''); }, [email]);
   const matches = !!email && typed.trim().toLowerCase() === email.trim().toLowerCase();
@@ -49,7 +46,7 @@ export function SpecialDeleteDialog({ email, busy, error, onCancel, onConfirm, c
           {error && <p className="text-sm text-destructive">{error}</p>}
           <AlertDialogFooter>
             <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
-            <Button type="submit" variant="destructive" disabled={!matches || busy}>{busy ? busyLabel : confirmLabel}</Button>
+            <Button type="submit" variant="destructive" disabled={!matches || busy}>{busy ? 'Deleting…' : 'Delete'}</Button>
           </AlertDialogFooter>
         </form>
       </AlertDialogContent>

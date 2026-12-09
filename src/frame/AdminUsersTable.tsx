@@ -44,6 +44,10 @@ export interface AdminTableOptions {
   plans?: string[];
   // Wording for plan values, replacing or adding to the standard labels (also for a row value that is not in plans).
   planLabels?: Record<string, string>;
+  // A Clear button per row that removes the person's free access record (DELETE /api/admin/access-records {email}),
+  // disabled unless row.has_access_record is true. A row with deleted: true is a record whose account is gone: its plan
+  // reads Deleted and it has only the Clear button.
+  clearAccess?: boolean;
   // Keeps Signed up and Last sign-in on narrow screens too (the table scrolls sideways).
   datesOnPhone?: boolean;
   // Extra columns after Last sign-in.
@@ -64,23 +68,19 @@ interface AdminUsersTableProps {
   authFetch: (input: string, init?: RequestInit) => Promise<Response>;
   currentEmail: string;
   options?: AdminTableOptions;
-  // Called after an account was deleted.
-  onDeleted?: () => void;
-  // Change this number to load the list again.
-  refreshKey?: number;
 }
 
 const PLAN_LABEL: Record<string, string> = { none: 'No access', beta: 'Trial', paid: 'Paid', basic: 'Basic', pro: 'Pro', growth: 'Growth' };
 const DEFAULT_PLANS = ['none', 'beta', 'paid'];
 const when = (d: string) => (d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '-');
 
-export function AdminUsersTable({ authFetch, currentEmail, options = {}, onDeleted, refreshKey = 0 }: AdminUsersTableProps) {
+export function AdminUsersTable({ authFetch, currentEmail, options = {} }: AdminUsersTableProps) {
   const planKeys = options.plans ?? DEFAULT_PLANS;
   const planLabel: Record<string, string> = { ...PLAN_LABEL, ...options.planLabels };
   const extraColumns = options.extraColumns ?? [];
   const flags = options.flags ?? [];
   const dateClass = options.datesOnPhone ? undefined : 'max-lg:hidden';
-  const colCount = 8 + extraColumns.length + flags.length;
+  const colCount = 8 + extraColumns.length + flags.length + (options.clearAccess ? 1 : 0);
   const [rows, setRows] = useState<AdminUserRow[] | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -98,7 +98,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {}, onDelet
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Could not load users (${r.status})`))))
       .then(setRows)
       .catch((err) => setError(err.message));
-  }, [authFetch, reload, refreshKey]);
+  }, [authFetch, reload]);
 
   const confirmDelete = async (confirmEmail?: string) => {
     if (!toDelete) return;
@@ -113,7 +113,6 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {}, onDelet
       }
       setToDelete(null);
       setReload((n) => n + 1);
-      onDeleted?.();
     } catch {
       setDeleteError('Could not reach the server. Try again.');
     } finally {
@@ -150,6 +149,23 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {}, onDelet
     } catch (err) {
       setRows((prev) => (prev ? prev.map((u) => (u.email === email ? { ...u, protected: !value } : u)) : prev));
       toast.error(err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'Could not reach the server. Try again.');
+    }
+  };
+
+  const [clearing, setClearing] = useState('');
+  const clearAccess = async (row: AdminUserRow) => {
+    setClearing(row.email);
+    try {
+      const r = await authFetch('/api/admin/access-records', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: row.email }) });
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        throw new Error(d.error || 'Could not clear that record.');
+      }
+      setReload((n) => n + 1);
+    } catch (err) {
+      toast.error(err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'Could not reach the server. Try again.');
+    } finally {
+      setClearing('');
     }
   };
 
@@ -207,6 +223,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {}, onDelet
                 {extraColumns.map((c) => <TableHead key={c.header} className={c.className}>{c.header}</TableHead>)}
                 {flags.map((f) => <TableHead key={f.key}>{f.label}</TableHead>)}
                 <TableHead>Protected</TableHead>
+                {options.clearAccess && <TableHead><span className="sr-only">Clear</span></TableHead>}
                 <TableHead className="w-12"><span className="sr-only">Delete</span></TableHead>
               </TableRow>
             </TableHeader>
@@ -219,26 +236,33 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {}, onDelet
                   <TableCell className="whitespace-normal break-all">{r.email}{options.emailNote?.(r)}</TableCell>
                   <TableCell className="max-md:hidden"><div className="flex gap-1">{r.methods.map((m) => <Badge key={m} variant="outline">{m}</Badge>)}</div></TableCell>
                   <TableCell>
+                    {r.deleted ? 'Deleted' : (
                     <Select value={r.plan || planKeys[0]} onValueChange={(v) => void changePlan(r, v as string)}>
                       <SelectTrigger size="sm" className="w-28" aria-label={`Plan for ${r.name || r.email}`}><SelectValue>{planLabel[r.plan || planKeys[0]]}</SelectValue></SelectTrigger>
                       <SelectContent>
                         {planKeys.map((value) => <SelectItem key={value} value={value}>{planLabel[value]}</SelectItem>)}
                       </SelectContent>
                     </Select>
+                    )}
                   </TableCell>
                   <TableCell className={dateClass}>{when(r.signed_up)}</TableCell>
                   <TableCell className={dateClass}>{when(r.last_sign_in)}</TableCell>
                   {extraColumns.map((c) => <TableCell key={c.header} className={c.className}>{c.render(r)}</TableCell>)}
                   {flags.map((f) => (
                     <TableCell key={f.key}>
-                      <Checkbox checked={r[f.key] === true} onCheckedChange={(v) => void changeFlag(r, f.key, v === true)} aria-label={`${f.label} for ${r.name || r.email}`} />
+                      {!r.deleted && <Checkbox checked={r[f.key] === true} onCheckedChange={(v) => void changeFlag(r, f.key, v === true)} aria-label={`${f.label} for ${r.name || r.email}`} />}
                     </TableCell>
                   ))}
                   <TableCell>
-                    <Checkbox checked={r.protected} onCheckedChange={(v) => { if (v === true) void changeProtected(r, true); else setToUnprotect(r); }} aria-label={`Protect ${r.name || r.email} from being deleted`} />
+                    {!r.deleted && <Checkbox checked={r.protected} onCheckedChange={(v) => { if (v === true) void changeProtected(r, true); else setToUnprotect(r); }} aria-label={`Protect ${r.name || r.email} from being deleted`} />}
                   </TableCell>
+                  {options.clearAccess && (
+                    <TableCell>
+                      <Button variant="outline" size="sm" disabled={r.has_access_record !== true || clearing === r.email} onClick={() => void clearAccess(r)}>Clear</Button>
+                    </TableCell>
+                  )}
                   <TableCell>
-                    <Button
+                    {!r.deleted && <Button
                       variant="destructive"
                       size="icon"
                       aria-label={r.protected ? `${r.name || r.email} is protected and cannot be deleted` : `Delete ${r.name || r.email}`}
@@ -247,7 +271,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {}, onDelet
                       onClick={() => { if (locked(r)) return; setDeleteError(''); setToDelete(r); }}
                     >
                       <Trash2 />
-                    </Button>
+                    </Button>}
                   </TableCell>
                 </TableRow>
               ))}
