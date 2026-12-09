@@ -44,6 +44,8 @@ export interface AdminTableOptions {
   plans?: string[];
   // Wording for plan values, replacing or adding to the standard labels (also for a row value that is not in plans).
   planLabels?: Record<string, string>;
+  // Keeps Signed up and Last sign-in on narrow screens too (the table scrolls sideways).
+  datesOnPhone?: boolean;
   // Extra columns after Last sign-in.
   extraColumns?: { header: string; render: (row: AdminUserRow) => ReactNode; className?: string }[];
   // A small line under the email.
@@ -62,17 +64,22 @@ interface AdminUsersTableProps {
   authFetch: (input: string, init?: RequestInit) => Promise<Response>;
   currentEmail: string;
   options?: AdminTableOptions;
+  // Called after an account was deleted.
+  onDeleted?: () => void;
+  // Change this number to load the list again.
+  refreshKey?: number;
 }
 
 const PLAN_LABEL: Record<string, string> = { none: 'No access', beta: 'Trial', paid: 'Paid', basic: 'Basic', pro: 'Pro', growth: 'Growth' };
 const DEFAULT_PLANS = ['none', 'beta', 'paid'];
 const when = (d: string) => (d ? new Date(d).toLocaleString('en-US', { dateStyle: 'medium', timeStyle: 'short' }) : '-');
 
-export function AdminUsersTable({ authFetch, currentEmail, options = {} }: AdminUsersTableProps) {
+export function AdminUsersTable({ authFetch, currentEmail, options = {}, onDeleted, refreshKey = 0 }: AdminUsersTableProps) {
   const planKeys = options.plans ?? DEFAULT_PLANS;
   const planLabel: Record<string, string> = { ...PLAN_LABEL, ...options.planLabels };
   const extraColumns = options.extraColumns ?? [];
   const flags = options.flags ?? [];
+  const dateClass = options.datesOnPhone ? undefined : 'max-lg:hidden';
   const colCount = 8 + extraColumns.length + flags.length;
   const [rows, setRows] = useState<AdminUserRow[] | null>(null);
   const [error, setError] = useState('');
@@ -91,7 +98,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Could not load users (${r.status})`))))
       .then(setRows)
       .catch((err) => setError(err.message));
-  }, [authFetch, reload]);
+  }, [authFetch, reload, refreshKey]);
 
   const confirmDelete = async (confirmEmail?: string) => {
     if (!toDelete) return;
@@ -106,6 +113,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
       }
       setToDelete(null);
       setReload((n) => n + 1);
+      onDeleted?.();
     } catch {
       setDeleteError('Could not reach the server. Try again.');
     } finally {
@@ -194,8 +202,8 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
                 <TableHead>Email</TableHead>
                 <TableHead className="max-md:hidden">Method</TableHead>
                 <TableHead>Plan</TableHead>
-                <TableHead className="max-lg:hidden">Signed up</TableHead>
-                <TableHead className="max-lg:hidden">Last sign-in</TableHead>
+                <TableHead className={dateClass}>Signed up</TableHead>
+                <TableHead className={dateClass}>Last sign-in</TableHead>
                 {extraColumns.map((c) => <TableHead key={c.header} className={c.className}>{c.header}</TableHead>)}
                 {flags.map((f) => <TableHead key={f.key}>{f.label}</TableHead>)}
                 <TableHead>Protected</TableHead>
@@ -218,8 +226,8 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
                       </SelectContent>
                     </Select>
                   </TableCell>
-                  <TableCell className="max-lg:hidden">{when(r.signed_up)}</TableCell>
-                  <TableCell className="max-lg:hidden">{when(r.last_sign_in)}</TableCell>
+                  <TableCell className={dateClass}>{when(r.signed_up)}</TableCell>
+                  <TableCell className={dateClass}>{when(r.last_sign_in)}</TableCell>
                   {extraColumns.map((c) => <TableCell key={c.header} className={c.className}>{c.render(r)}</TableCell>)}
                   {flags.map((f) => (
                     <TableCell key={f.key}>
