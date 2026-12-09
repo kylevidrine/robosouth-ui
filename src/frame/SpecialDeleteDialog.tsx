@@ -45,7 +45,7 @@ export function SpecialDeleteDialog({ email, busy, error, onCancel, onConfirm }:
           />
           {error && <p className="text-sm text-destructive">{error}</p>}
           <AlertDialogFooter>
-            <AlertDialogCancel type="button" disabled={busy}>Cancel</AlertDialogCancel>
+            <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
             <Button type="submit" variant="destructive" disabled={!matches || busy}>{busy ? 'Deleting…' : 'Delete'}</Button>
           </AlertDialogFooter>
         </form>
