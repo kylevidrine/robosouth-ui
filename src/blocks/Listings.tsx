@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { TablePager } from '../frame/TablePager';
 import { NotConnected } from './NotConnected';
 
-export interface ArtistSignupData { artistName: string; email: string; phone: string; contactName: string; consent: boolean }
+export interface ArtistSignupData { artistName: string; genre?: string; email: string; phone: string; contactName: string; consent: boolean }
 export interface VenueSignupData { venueName: string; address?: string; city: string; state?: string; contactName: string; email: string; phone: string; consent: boolean }
 export interface BookingRequestData {
   name: string; email: string; phone: string; artist: string; eventType: string; date: string; venue: string; details: string;
@@ -25,6 +25,8 @@ export interface BookingRequestData {
 export interface DirectoryEntry { name: string; city?: string; contactName: string; phone: string; email: string }
 
 export interface ListingsSource {
+  // When true, the artist form also offers an optional genre box.
+  artistGenre?: boolean;
   // When given, the venue form also asks for a street address and a state picked from this list (both required).
   venueStates?: string[];
   signupArtist: (data: ArtistSignupData) => Promise<void>;
@@ -70,6 +72,13 @@ const VENUE_FIELDS: FieldSpec[] = [
   { key: 'email', label: 'Booking Contact Email *', type: 'email', required: true, max: 200 },
   { key: 'phone', label: 'Booking Contact Phone *', type: 'tel', required: true, max: 12, placeholder: '337-123-4567' },
 ];
+
+// The artist fields, with an optional genre box for sites that ask for it.
+function artistFields(genre?: boolean): FieldSpec[] {
+  if (!genre) return ARTIST_FIELDS;
+  const [artistName, ...contact] = ARTIST_FIELDS;
+  return [artistName, { key: 'genre', label: 'Genre', max: 100 }, ...contact];
+}
 
 // The venue fields, with address and state added for sites that ask for them.
 function venueFields(states?: string[]): FieldSpec[] {
@@ -307,7 +316,10 @@ function notConnectedNote(editing: boolean, label: string) {
 
 // What each sign-up form sends. The forms only send once the permission box is ticked.
 const artistData = (v: Record<string, string>): ArtistSignupData =>
-  ({ artistName: v.artistName, email: v.email, phone: v.phone, contactName: v.contactName, consent: true });
+  ({
+    artistName: v.artistName, email: v.email, phone: v.phone, contactName: v.contactName, consent: true,
+    ...('genre' in v ? { genre: v.genre } : {}),
+  });
 const venueData = (v: Record<string, string>): VenueSignupData =>
   ({
     venueName: v.venueName, city: v.city, contactName: v.contactName, email: v.email, phone: v.phone, consent: true,
@@ -327,7 +339,7 @@ export function createArtistSignupBlock(source?: ListingsSource): ComponentConfi
       successMessage: "Thank you! Your information has been submitted. We'll review and add you to our artist directory soon.",
     },
     render: ({ puck, ...props }) => source
-      ? <SignupForm {...props} fields={ARTIST_FIELDS} isEditing={puck.isEditing}
+      ? <SignupForm {...props} fields={artistFields(source.artistGenre)} isEditing={puck.isEditing}
           onSend={(v) => source.signupArtist(artistData(v))} />
       : notConnectedNote(puck.isEditing, label),
   };
@@ -367,7 +379,7 @@ export function createBothSignupBlock(source?: ListingsSource): ComponentConfig<
     render: ({ puck, artist: a, venue: v }) => source
       ? (
         <div className="site-colors grid w-full grid-cols-1 items-start gap-12 md:grid-cols-2 md:gap-6">
-          <SignupForm {...a} fields={ARTIST_FIELDS} isEditing={puck.isEditing}
+          <SignupForm {...a} fields={artistFields(source.artistGenre)} isEditing={puck.isEditing}
             onSend={(values) => source.signupArtist(artistData(values))} />
           <SignupForm {...v} fields={venueFields(source.venueStates)} isEditing={puck.isEditing}
             onSend={(values) => source.signupVenue(venueData(values))} />
