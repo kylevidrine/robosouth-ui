@@ -48,8 +48,8 @@ interface EditorPageListProps {
   // Opens the media library; the Media library row is shown only when the site offers it.
   onEditMedia?: () => void;
   onViewSite: () => void;
-  // Opens the venue messages screen; that box is shown only when the site offers it.
-  onEditVenueMessages?: () => void;
+  // Opens the messages screen; that box is shown only when the site offers it.
+  onEditMessages?: () => void;
   // Opens the site's left menu screen; the Left menu box is shown only when the site offers it.
   onEditMenu?: () => void;
   // Saves an uploaded flyer on the site's server; the Upload flyer row is shown only when the site offers it.
@@ -63,7 +63,7 @@ interface EditorPageListProps {
 }
 
 export function EditorPageList({
-  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditVenueMessages, onEditMenu, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage,
+  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditMessages, onEditMenu, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage,
 }: EditorPageListProps) {
   const [newSlug, setNewSlug] = useState('');
   const [toDelete, setToDelete] = useState<string | null>(null);
@@ -206,14 +206,14 @@ export function EditorPageList({
         </Card>
       )}
 
-      {onEditVenueMessages && (
+      {onEditMessages && (
         <Card>
           <CardHeader>
-            <CardTitle>Venue messages</CardTitle>
-            <CardDescription>Email venues and see their answers</CardDescription>
+            <CardTitle>Messages</CardTitle>
+            <CardDescription>Email artists or venues and see their answers</CardDescription>
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={onEditVenueMessages}>Edit</Button>
+            <Button size="sm" onClick={onEditMessages}>Edit</Button>
           </CardContent>
         </Card>
       )}
