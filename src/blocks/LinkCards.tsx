@@ -61,7 +61,7 @@ export function createLinkCardsBlock(Link: LinkComponent, startingValues: Partia
                   </CardHeader>
                   {card.text && (
                     <CardContent>
-                      <p className="text-sm text-muted-foreground">{card.text}</p>
+                      <p className="text-sm text-muted-foreground [overflow-wrap:anywhere]">{card.text}</p>
                     </CardContent>
                   )}
                 </Card>
