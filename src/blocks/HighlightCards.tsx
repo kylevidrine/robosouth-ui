@@ -1,9 +1,10 @@
 // "Highlight cards" block for the website editor: a stack of cards with an accent edge, each with an optional emoji,
-// title, text and a button that opens a page. Phone and desktop: one column. Stock shadcn Card and button styles (the
+// title, optional badges, text and a button that opens a page. Phone and desktop: one column. Stock shadcn Card, Badge and button styles (the
 // Colors: shadcn theme variables only. Every site gets it, empty.
 import type { ComponentType, ReactNode } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
 import { ArrowRight, ExternalLink } from 'lucide-react';
+import { Badge } from '@/components/ui/badge';
 import { buttonVariants } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 
@@ -13,6 +14,8 @@ export interface HighlightItem {
   text: string;
   buttonLabel: string;
   buttonLink: string;
+  // Added later: short labels shown under the title, separated by commas.
+  badges?: string;
 }
 
 export interface HighlightCardsProps {
@@ -34,11 +37,12 @@ export function createHighlightCardsBlock(Link: LinkComponent, startingValues: P
         arrayFields: {
           emoji: { type: 'text', label: 'Emoji (optional)' },
           title: { type: 'text', label: 'Title' },
+          badges: { type: 'text', label: 'Badges (optional, separate with commas)' },
           text: { type: 'textarea', label: 'Text' },
           buttonLabel: { type: 'text', label: 'Button text (optional)' },
           buttonLink: { type: 'text', label: 'Button page address (like /contact)' },
         },
-        defaultItemProps: { emoji: '', title: '', text: '', buttonLabel: '', buttonLink: '' },
+        defaultItemProps: { emoji: '', title: '', badges: '', text: '', buttonLabel: '', buttonLink: '' },
         getItemSummary: (item: HighlightItem) => item.title || 'Card',
       },
       size: { type: 'radio', label: 'Card size', options: [{ label: 'Normal', value: 'normal' }, { label: 'Compact', value: 'compact' }] },
@@ -60,6 +64,11 @@ export function createHighlightCardsBlock(Link: LinkComponent, startingValues: P
                   {c.emoji && <span>{c.emoji}</span>}
                   {c.title}
                 </h2>
+                {c.badges && (
+                  <div className="mb-3 flex flex-wrap gap-2">
+                    {c.badges.split(',').map((b) => b.trim()).filter(Boolean).map((b) => <Badge key={b} variant="outline">{b}</Badge>)}
+                  </div>
+                )}
                 <p className={`max-w-3xl leading-relaxed text-muted-foreground ${size === 'compact' ? 'text-sm' : 'text-base'}`}>{c.text}</p>
                 {c.buttonLabel && c.buttonLink && size === 'compact' && (
                   <a href={c.buttonLink} target="_blank" rel="noopener noreferrer" className={`${buttonVariants()} mt-3 gap-2 rounded-full`}>
