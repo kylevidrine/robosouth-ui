@@ -10,7 +10,7 @@ const BLANK: Record<string, Blank> = {
   HighlightCards: { fields: { size: 'normal', width: 'narrow' } },
   SplitSection: { fields: { formSide: 'right', colors: 'purple' } },
   PriceCards: { fields: { style: 'badge', align: 'left' }, items: { plans: { look: 'normal', buttonOpens: 'link' } } },
-  ContactCard: { items: { links: { icon: 'link' } } },
+  ContactCard: { items: { links: { icon: 'link' }, moreLinks: { icon: 'link' } } },
   UpdatesLog: { items: { entries: { status: '' } } },
 };
 

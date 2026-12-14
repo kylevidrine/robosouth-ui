@@ -11,7 +11,7 @@ import { Card, CardContent } from '@/components/ui/card';
 const ICONS = { phone: Phone, email: Mail, website: Globe, link: Link2, music: Music2 };
 
 export interface ContactCardLink {
-  icon: keyof typeof ICONS;
+  icon: keyof typeof ICONS | 'none';
   label: string;
   url: string;
 }
@@ -23,12 +23,57 @@ export interface ContactCardProps {
   saveLabel: string;
   saveFile: string;
   links: ContactCardLink[];
+  moreLinks?: ContactCardLink[]; // a second group under a dividing line
 }
 
 const EMPTY: ContactCardProps = { label: '', sublabel: '', name: '', saveLabel: '', saveFile: '', links: [] };
 
 // Phone, email, web and same-site addresses only.
 const safe = (url: string) => /^(tel:|mailto:|https:\/\/|\/(?!\/))/.test(url);
+
+// One editable list of buttons.
+const buttonList = (label: string) => ({
+  type: 'array' as const,
+  label,
+  arrayFields: {
+    icon: {
+      type: 'select' as const,
+      label: 'Icon',
+      options: [
+        { label: 'Phone', value: 'phone' },
+        { label: 'Email', value: 'email' },
+        { label: 'Website', value: 'website' },
+        { label: 'Link', value: 'link' },
+        { label: 'Music', value: 'music' },
+        { label: 'No icon', value: 'none' },
+      ],
+    },
+    label: { type: 'text' as const, label: 'Text' },
+    url: { type: 'text' as const, label: 'Address (tel:, mailto: or https://)' },
+  },
+  defaultItemProps: { icon: 'link' as const, label: '', url: '' },
+  getItemSummary: (item: ContactCardLink) => item.label || 'Button',
+});
+
+function Buttons({ links }: { links: ContactCardLink[] }) {
+  return (
+    <div className="flex flex-col gap-3">
+      {links.map((l, i) => {
+        const Icon = l.icon === 'none' ? null : ICONS[l.icon] ?? Link2;
+        const web = l.url.startsWith('https://');
+        return (
+          <a key={i} href={l.url} target={web ? '_blank' : undefined} rel={web ? 'noopener noreferrer' : undefined}
+            className={`${buttonVariants({ variant: 'outline' })} h-11 w-full justify-center gap-2`}>
+            {Icon && <Icon className="size-4 text-primary" />}
+            {l.label}
+          </a>
+        );
+      })}
+    </div>
+  );
+}
+
+const usable = (links: ContactCardLink[]) => links.filter((l) => l.label && safe(l.url));
 
 export function createContactCardBlock(startingValues: Partial<ContactCardProps>): ComponentConfig<ContactCardProps> {
   return {
@@ -39,31 +84,12 @@ export function createContactCardBlock(startingValues: Partial<ContactCardProps>
       name: { type: 'text', label: 'Name' },
       saveLabel: { type: 'text', label: 'Save button text' },
       saveFile: { type: 'text', label: 'Contact file address' },
-      links: {
-        type: 'array',
-        label: 'Buttons',
-        arrayFields: {
-          icon: {
-            type: 'select',
-            label: 'Icon',
-            options: [
-              { label: 'Phone', value: 'phone' },
-              { label: 'Email', value: 'email' },
-              { label: 'Website', value: 'website' },
-              { label: 'Link', value: 'link' },
-              { label: 'Music', value: 'music' },
-            ],
-          },
-          label: { type: 'text', label: 'Text' },
-          url: { type: 'text', label: 'Address (tel:, mailto: or https://)' },
-        },
-        defaultItemProps: { icon: 'link', label: '', url: '' },
-        getItemSummary: (item: ContactCardLink) => item.label || 'Button',
-      },
+      links: buttonList('Buttons'),
+      moreLinks: buttonList('Buttons under a dividing line'),
     },
     defaultProps: { ...EMPTY, ...startingValues },
-    render: ({ label, sublabel, name, saveLabel, saveFile, links, puck }) => {
-      if (!label && !name && !links.length) {
+    render: ({ label, sublabel, name, saveLabel, saveFile, links, moreLinks, puck }) => {
+      if (!label && !name && !links.length && !moreLinks?.length) {
         return puck.isEditing
           ? <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground">Add a name and buttons in the panel on the right.</div>
           : <></>;
@@ -81,19 +107,12 @@ export function createContactCardBlock(startingValues: Partial<ContactCardProps>
                   {saveLabel}
                 </a>
               )}
-              <div className="flex flex-col gap-3">
-                {links.filter((l) => l.label && safe(l.url)).map((l, i) => {
-                  const Icon = ICONS[l.icon] ?? Link2;
-                  const web = l.url.startsWith('https://');
-                  return (
-                    <a key={i} href={l.url} target={web ? '_blank' : undefined} rel={web ? 'noopener noreferrer' : undefined}
-                      className={`${buttonVariants({ variant: 'outline' })} h-11 w-full justify-center gap-2`}>
-                      <Icon className="size-4 text-primary" />
-                      {l.label}
-                    </a>
-                  );
-                })}
-              </div>
+              <Buttons links={usable(links)} />
+              {usable(moreLinks ?? []).length > 0 && (
+                <div className="mt-6 border-t border-border pt-4">
+                  <Buttons links={usable(moreLinks ?? [])} />
+                </div>
+              )}
             </CardContent>
           </Card>
         </div>
