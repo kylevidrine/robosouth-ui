@@ -11,7 +11,7 @@ export type { SolutionRow, SolutionsSource, CalculatorDefinition, CalculatorInpu
 export type { ToolItem, ToolsSource } from './MyTools';
 export type { ListingsSource, ArtistSignupData, VenueSignupData, BookingRequestData, DirectoryEntry, SignupFormProps, BothSignupProps, BookArtistProps, DirectoryProps } from './Listings';
 export { createSiteHeaderConfig, SITE_HEADER_SLUG } from './siteHeader';
-export type { MenuItem, FooterCredit, SiteHeaderProps, SiteHeaderRootProps, SiteHeaderOptions } from './siteHeader';
+export type { MenuItem, FooterCredit, FooterSocial, SiteHeaderProps, SiteHeaderRootProps, SiteHeaderOptions } from './siteHeader';
 export { SiteTheme, createSiteThemeConfig, SITE_THEME_SLUG } from './siteTheme';
 export type { SiteThemeValues, SiteThemeRootProps, SiteThemeOptions } from './siteTheme';
 export { ImagePicker, imageField } from './ImagePicker';

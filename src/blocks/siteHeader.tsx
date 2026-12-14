@@ -10,29 +10,45 @@ export const SITE_HEADER_SLUG = '_site-header';
 
 export interface MenuItem { label: string; link: string }
 export interface FooterCredit { text: string; link: string }
+export interface FooterSocial { platform: string; link: string }
 
 export type SiteHeaderProps = { SiteHeader: { siteName: string; menu: MenuItem[] } };
-export type SiteHeaderRootProps = { creditText: string; creditLink: string };
+export type SiteHeaderRootProps = { creditText: string; creditLink: string; socials?: FooterSocial[] };
 
 export interface SiteHeaderOptions {
   // The site's real title bar.
   TitleBar: ComponentType<{ siteName: string; menu: MenuItem[] }>;
   // The site's real page frame with the edited title bar in place and the edited footer credit line.
-  Frame: ComponentType<{ credit: FooterCredit; titleBar: ReactNode }>;
+  Frame: ComponentType<{ credit: FooterCredit; titleBar: ReactNode; socials?: FooterSocial[] }>;
+  // Adds an editable list of the footer's social links (name and address; add, remove, drag to reorder), saved as
+  // "socials" in the footer's settings. Off by default.
+  socialLinks?: boolean;
   // Sample addresses shown beside each menu link, written the way this site names its pages.
   linkExample?: string;
 }
 
-export function createSiteHeaderConfig({ TitleBar, Frame, linkExample = '/contact or /p/my-page' }: SiteHeaderOptions): Config<SiteHeaderProps, SiteHeaderRootProps> {
+export function createSiteHeaderConfig({ TitleBar, Frame, linkExample = '/contact or /p/my-page', socialLinks = false }: SiteHeaderOptions): Config<SiteHeaderProps, SiteHeaderRootProps> {
   return {
     root: {
       label: 'Footer',
       fields: {
         creditText: { type: 'text', label: 'Credit text (bottom line of the footer)' },
         creditLink: { type: 'text', label: 'Credit link (full web address, like https://example.com)' },
+        ...(socialLinks ? {
+          socials: {
+            type: 'array' as const,
+            label: 'Social links in the footer',
+            getItemSummary: (item: FooterSocial) => item.platform || 'New social link',
+            defaultItemProps: { platform: '', link: '' },
+            arrayFields: {
+              platform: { type: 'text' as const, label: 'Name (like Facebook)' },
+              link: { type: 'text' as const, label: 'Link (full web address starting with https://)' },
+            },
+          },
+        } : {}),
       },
-      render: ({ creditText, creditLink, children }) => (
-        <Frame credit={{ text: creditText, link: creditLink }} titleBar={children} />
+      render: ({ creditText, creditLink, socials, children }) => (
+        <Frame credit={{ text: creditText, link: creditLink }} titleBar={children} socials={socials} />
       ),
     },
     components: {
