@@ -19,9 +19,11 @@ export interface SiteHeaderOptions {
   TitleBar: ComponentType<{ siteName: string; menu: MenuItem[] }>;
   // The site's real page frame with the edited title bar in place and the edited footer credit line.
   Frame: ComponentType<{ credit: FooterCredit; titleBar: ReactNode }>;
+  // Sample addresses shown beside each menu link, written the way this site names its pages.
+  linkExample?: string;
 }
 
-export function createSiteHeaderConfig({ TitleBar, Frame }: SiteHeaderOptions): Config<SiteHeaderProps, SiteHeaderRootProps> {
+export function createSiteHeaderConfig({ TitleBar, Frame, linkExample = '/contact or /p/my-page' }: SiteHeaderOptions): Config<SiteHeaderProps, SiteHeaderRootProps> {
   return {
     root: {
       label: 'Footer',
@@ -45,7 +47,7 @@ export function createSiteHeaderConfig({ TitleBar, Frame }: SiteHeaderOptions): 
             defaultItemProps: { label: '', link: '' },
             arrayFields: {
               label: { type: 'text', label: 'Label' },
-              link: { type: 'text', label: 'Link (page address, like /contact or /p/my-page)' },
+              link: { type: 'text', label: `Link (page address, like ${linkExample})` },
             },
           },
         },

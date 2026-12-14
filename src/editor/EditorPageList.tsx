@@ -35,8 +35,10 @@ interface EditorPageListProps {
   features: SiteFeatures;
   pages: EditorPageSummary[] | null;
   error: string | null;
-  // Where visitors see a page, shown under the New page box (for example "/#/p/about").
+  // Where visitors see a page, shown under the New page box (the site decides the address).
   pagePath: (slug: string) => string;
+  // Names the site already uses for other addresses; a new page cannot be given one of them.
+  reservedSlugs?: string[];
   onSignOut: () => void;
   onOpenPage: (slug: string) => void;
   onViewPage: (slug: string) => void;
@@ -59,7 +61,7 @@ interface EditorPageListProps {
 }
 
 export function EditorPageList({
-  email, features, pages, error, pagePath, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditMenu, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage,
+  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditMenu, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage,
 }: EditorPageListProps) {
   const [newSlug, setNewSlug] = useState('');
   const [toDelete, setToDelete] = useState<string | null>(null);
@@ -92,7 +94,8 @@ export function EditorPageList({
     }
   };
 
-  const valid = SLUG.test(newSlug);
+  const reserved = reservedSlugs?.includes(newSlug) ?? false;
+  const valid = SLUG.test(newSlug) && !reserved;
 
   return (
     <EditorShell>
@@ -148,7 +151,7 @@ export function EditorPageList({
                   onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/\s+/g, '-'))} />
                 <Button type="submit" disabled={!valid}>Create</Button>
               </div>
-              <p className="text-xs text-muted-foreground">Lowercase letters, numbers and dashes.{valid && ` Visitors will see it at ${pagePath(newSlug)}.`}</p>
+              <p className="text-xs text-muted-foreground">Lowercase letters, numbers and dashes.{reserved && ' That name is already used by the site. Choose another.'}{valid && ` Visitors will see it at ${pagePath(newSlug)}.`}</p>
             </form>
           </CardContent>
         </Card>

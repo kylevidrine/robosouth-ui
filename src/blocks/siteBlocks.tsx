@@ -7,7 +7,7 @@
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, BookArtist, Directory): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the data for the live sections. Every block is offered on every site. Never fetches on its own.
 import type { ComponentType, ReactNode } from 'react';
@@ -40,6 +40,10 @@ import {
   type SolutionsSource, type Calculators, type SponsorSource, type AppDocsSource, type AppDocumentKind,
 } from './AppBlocks';
 import { createMyToolsBlock, type ToolsSource } from './MyTools';
+import {
+  createArtistSignupBlock, createVenueSignupBlock, createBookArtistBlock, createDirectoryBlock,
+  type ListingsSource, type SignupFormProps, type BookArtistProps, type DirectoryProps,
+} from './Listings';
 import { createCalendarBlock, type CalendarProps, type EventsSource } from './EventsCalendar';
 import { createAlbumsBlock, type AlbumsProps, type LoadAlbums } from './Albums';
 import { createShopBlock, type ShopProps, type ShopAdapter } from './Shop';
@@ -57,6 +61,10 @@ export type SiteBlockProps = {
   TextSection: { heading: string; paragraph1: string; paragraph2: string };
   Image: { imageUrl: string; alt: string };
   Calendar: CalendarProps;
+  ArtistSignup: SignupFormProps;
+  VenueSignup: SignupFormProps;
+  BookArtist: BookArtistProps;
+  Directory: DirectoryProps;
   WeekGuide: WeekGuideProps;
   Gallery: GalleryProps;
   Albums: AlbumsProps;
@@ -123,6 +131,8 @@ export interface SiteBlocksOptions {
   appDocs?: AppDocsSource;
   // The signed-in person's tools (MyTools.tsx).
   tools?: ToolsSource;
+  // Artist and venue sign-up, booking requests and the public directory (Listings.tsx).
+  listings?: ListingsSource;
 }
 
 // Shown only inside the editor when a block has nothing filled in yet, so the owner can see and click it.
@@ -133,7 +143,7 @@ function EmptyHint({ isEditing, text }: { isEditing: boolean; text: string }) {
 
 export function createSiteBlocks({
   Link, EditorFrame, media, events, gallery, weekGigs, loadAlbums, loadVideos, submitContact, shop,
-  birthdayMessage, alertMessage, alertSample, solutions, calculators, sponsor, appDocs, tools,
+  birthdayMessage, alertMessage, alertSample, solutions, calculators, sponsor, appDocs, tools, listings,
 }: SiteBlocksOptions): Config<SiteBlockProps> {
   const components: Partial<Config<SiteBlockProps>['components']> = {
     Hero: {
@@ -299,6 +309,10 @@ export function createSiteBlocks({
   components.ShareLink = shareLinkBlock;
   components.RouteSelector = routeSelectorBlock;
   components.MyTools = createMyToolsBlock(tools);
+  components.ArtistSignup = createArtistSignupBlock(listings);
+  components.VenueSignup = createVenueSignupBlock(listings);
+  components.BookArtist = createBookArtistBlock(listings);
+  components.Directory = createDirectoryBlock(listings);
 
   return {
     root: {
