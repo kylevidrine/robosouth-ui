@@ -64,9 +64,10 @@ type FieldSpec = { key: string; label: string; type?: 'text' | 'email' | 'tel'; 
 
 const ARTIST_FIELDS: FieldSpec[] = [
   { key: 'artistName', label: 'Artist/Band Name *', required: true, max: 120 },
-  { key: 'email', label: 'Booking Contact Email *', type: 'email', required: true, max: 200 },
-  { key: 'phone', label: 'Booking Contact Phone *', type: 'tel', required: true, max: 12, placeholder: '337-123-4567' },
-  { key: 'contactName', label: 'Booking Contact Name *', required: true, max: 120 },
+  { key: 'firstName', label: 'First Name *', required: true, max: 60 },
+  { key: 'lastName', label: 'Last Name *', required: true, max: 59 },
+  { key: 'email', label: 'Email *', type: 'email', required: true, max: 200 },
+  { key: 'phone', label: 'Phone Number *', type: 'tel', required: true, max: 12, placeholder: '337-123-4567' },
 ];
 
 const VENUE_FIELDS: FieldSpec[] = [
@@ -343,7 +344,7 @@ export function createArtistSignupBlock(source?: ListingsSource): ComponentConfi
     },
     render: ({ puck, ...props }) => source
       ? <SignupForm {...props} fields={artistFields(source.artistGenre)} isEditing={puck.isEditing}
-          ConsentChoice={source.ConsentChoice} onSend={(v, ok) => source.signupArtist(artistData(v, ok))} />
+          ConsentChoice={source.ConsentChoice} onSend={(v, ok) => source.signupArtist(artistData({ ...v, contactName: `${v.firstName.trim()} ${v.lastName.trim()}` }, ok))} />
       : notConnectedNote(puck.isEditing, label),
   };
 }
@@ -383,7 +384,7 @@ export function createBothSignupBlock(source?: ListingsSource): ComponentConfig<
       ? (
         <div className="site-colors grid w-full grid-cols-1 items-start gap-12 md:grid-cols-2 md:gap-6">
           <SignupForm {...a} fields={artistFields(source.artistGenre)} isEditing={puck.isEditing}
-            ConsentChoice={source.ConsentChoice} onSend={(values, ok) => source.signupArtist(artistData(values, ok))} />
+            ConsentChoice={source.ConsentChoice} onSend={(values, ok) => source.signupArtist(artistData({ ...values, contactName: `${values.firstName.trim()} ${values.lastName.trim()}` }, ok))} />
           <SignupForm {...v} fields={venueFields(source.venueStates)} isEditing={puck.isEditing}
             ConsentChoice={source.ConsentChoice} onSend={(values, ok) => source.signupVenue(venueData({ ...values, contactName: `${values.firstName.trim()} ${values.lastName.trim()}` }, ok))} />
         </div>
