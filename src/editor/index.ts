@@ -8,5 +8,6 @@ export { PuckEditor } from './PuckEditor';
 export { FlyerUploadForm } from './FlyerUploadForm';
 export type { FlyerUpload } from './FlyerUploadForm';
 export { MediaLibraryEditor } from './MediaLibraryEditor';
+export { TablePager } from '../frame/TablePager';
 export { FlyerList } from './FlyerList';
 export type { FlyerSummary } from './FlyerList';
