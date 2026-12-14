@@ -18,13 +18,15 @@ import { TablePager } from '../frame/TablePager';
 import { NotConnected } from './NotConnected';
 
 export interface ArtistSignupData { artistName: string; email: string; phone: string; contactName: string; consent: boolean }
-export interface VenueSignupData { venueName: string; city: string; contactName: string; email: string; phone: string; consent: boolean }
+export interface VenueSignupData { venueName: string; address?: string; city: string; state?: string; contactName: string; email: string; phone: string; consent: boolean }
 export interface BookingRequestData {
   name: string; email: string; phone: string; artist: string; eventType: string; date: string; venue: string; details: string;
 }
 export interface DirectoryEntry { name: string; city?: string; contactName: string; phone: string; email: string }
 
 export interface ListingsSource {
+  // When given, the venue form also asks for a street address and a state picked from this list (both required).
+  venueStates?: string[];
   signupArtist: (data: ArtistSignupData) => Promise<void>;
   signupVenue: (data: VenueSignupData) => Promise<void>;
   bookArtist: (data: BookingRequestData) => Promise<void>;
@@ -52,7 +54,7 @@ function dashPhone(value: string) {
   return digits;
 }
 
-type FieldSpec = { key: string; label: string; type?: 'text' | 'email' | 'tel'; required?: boolean; max: number; placeholder?: string };
+type FieldSpec = { key: string; label: string; type?: 'text' | 'email' | 'tel'; required?: boolean; max: number; placeholder?: string; options?: string[] };
 
 const ARTIST_FIELDS: FieldSpec[] = [
   { key: 'artistName', label: 'Artist/Band Name *', required: true, max: 120 },
@@ -68,6 +70,14 @@ const VENUE_FIELDS: FieldSpec[] = [
   { key: 'email', label: 'Booking Contact Email *', type: 'email', required: true, max: 200 },
   { key: 'phone', label: 'Booking Contact Phone *', type: 'tel', required: true, max: 12, placeholder: '337-123-4567' },
 ];
+
+// The venue fields, with address and state added for sites that ask for them.
+function venueFields(states?: string[]): FieldSpec[] {
+  if (!states) return VENUE_FIELDS;
+  const [venueName, city, ...contact] = VENUE_FIELDS;
+  return [venueName, { key: 'address', label: 'Address *', required: true, max: 200 }, city,
+    { key: 'state', label: 'State *', required: true, max: 40, options: states }, ...contact];
+}
 
 function Panel({ heading, introText, noteText, children }: { heading: string; introText: string; noteText: string; children: ReactNode }) {
   return (
@@ -126,6 +136,8 @@ function SignupForm({ fields, onSend, isEditing, heading, introText, noteText, s
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
+    const unpicked = fields.find((f) => f.options && f.required && !values[f.key]);
+    if (unpicked) return fail(`Please select a ${unpicked.label.replace(' *', '').toLowerCase()}.`);
     if (!consent) return fail(CONSENT_MISSING);
     void send(() => onSend(values), () => { setValues(empty()); setConsent(false); });
   };
@@ -136,9 +148,20 @@ function SignupForm({ fields, onSend, isEditing, heading, introText, noteText, s
         {fields.map((f) => (
           <div key={f.key} className="flex flex-col gap-2">
             <Label htmlFor={`${id}-${f.key}`}>{f.label}</Label>
-            <Input id={`${id}-${f.key}`} type={f.type ?? 'text'} required={f.required} maxLength={f.max} placeholder={f.placeholder}
-              value={values[f.key]}
-              onChange={(e) => setValues((v) => ({ ...v, [f.key]: f.type === 'tel' ? dashPhone(e.target.value) : e.target.value }))} />
+            {f.options ? (
+              <Select value={values[f.key]} onValueChange={(value) => setValues((v) => ({ ...v, [f.key]: String(value ?? '') }))}>
+                <SelectTrigger id={`${id}-${f.key}`} className="w-full">
+                  <SelectValue>{values[f.key] || `Select a ${f.label.replace(' *', '').toLowerCase()}...`}</SelectValue>
+                </SelectTrigger>
+                <SelectContent className="site-colors">
+                  {f.options.map((option) => <SelectItem key={option} value={option}>{option}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input id={`${id}-${f.key}`} type={f.type ?? 'text'} required={f.required} maxLength={f.max} placeholder={f.placeholder}
+                value={values[f.key]}
+                onChange={(e) => setValues((v) => ({ ...v, [f.key]: f.type === 'tel' ? dashPhone(e.target.value) : e.target.value }))} />
+            )}
           </div>
         ))}
         <div className="flex items-start gap-3">
@@ -286,7 +309,10 @@ function notConnectedNote(editing: boolean, label: string) {
 const artistData = (v: Record<string, string>): ArtistSignupData =>
   ({ artistName: v.artistName, email: v.email, phone: v.phone, contactName: v.contactName, consent: true });
 const venueData = (v: Record<string, string>): VenueSignupData =>
-  ({ venueName: v.venueName, city: v.city, contactName: v.contactName, email: v.email, phone: v.phone, consent: true });
+  ({
+    venueName: v.venueName, city: v.city, contactName: v.contactName, email: v.email, phone: v.phone, consent: true,
+    ...('state' in v ? { address: v.address, state: v.state } : {}),
+  });
 
 export function createArtistSignupBlock(source?: ListingsSource): ComponentConfig<SignupFormProps> {
   const label = 'Artist sign-up form V1';
@@ -320,7 +346,7 @@ export function createVenueSignupBlock(source?: ListingsSource): ComponentConfig
       successMessage: 'Thank you! Your information has been submitted successfully.',
     },
     render: ({ puck, ...props }) => source
-      ? <SignupForm {...props} fields={VENUE_FIELDS} isEditing={puck.isEditing}
+      ? <SignupForm {...props} fields={venueFields(source.venueStates)} isEditing={puck.isEditing}
           onSend={(v) => source.signupVenue(venueData(v))} />
       : notConnectedNote(puck.isEditing, label),
   };
@@ -343,7 +369,7 @@ export function createBothSignupBlock(source?: ListingsSource): ComponentConfig<
         <div className="site-colors grid w-full grid-cols-1 items-start gap-12 md:grid-cols-2 md:gap-6">
           <SignupForm {...a} fields={ARTIST_FIELDS} isEditing={puck.isEditing}
             onSend={(values) => source.signupArtist(artistData(values))} />
-          <SignupForm {...v} fields={VENUE_FIELDS} isEditing={puck.isEditing}
+          <SignupForm {...v} fields={venueFields(source.venueStates)} isEditing={puck.isEditing}
             onSend={(values) => source.signupVenue(venueData(values))} />
         </div>
       )
