@@ -1,5 +1,5 @@
-// Four listing blocks for the website editor: "Artist sign-up form", "Venue sign-up form", "Book an artist form" and
-// "Directory list" (artists or venues). Both sign-up forms need an unchecked permission box ticked before they send;
+// Listing blocks for the website editor: "Artist sign-up form", "Venue sign-up form", "Artist and venue sign-up forms"
+// (both side by side on desktop, stacked on phone), "Book an artist form" and "Directory list" (artists or venues). Both sign-up forms need an unchecked permission box ticked before they send;
 // its wording is fixed here so it cannot be changed in the editor. The directory has a search box above the list and
 // the shared TablePager footer, 25 per page. Phone and desktop: forms are one centered column; the directory shows
 // one, two or three cards across. Stock shadcn Button, Card, Checkbox, Input, Label, Select, Textarea (plus Badge and
@@ -37,6 +37,7 @@ export interface ListingsSource {
 
 export interface SignupFormProps { heading: string; introText: string; noteText: string; submitText: string; successMessage: string }
 export type BookArtistProps = SignupFormProps;
+export interface BothSignupProps { artist: SignupFormProps; venue: SignupFormProps }
 export interface DirectoryProps { heading: string; show: 'artists' | 'venues' }
 
 const CONSENT_TEXT = 'I give Acadiana Music Hub permission to publicly post the contact name, phone number and email I entered on its website.';
@@ -281,6 +282,12 @@ function notConnectedNote(editing: boolean, label: string) {
   return <NotConnected editing={editing} text={`${label}: this site has no listings connected yet.`} />;
 }
 
+// What each sign-up form sends. The forms only send once the permission box is ticked.
+const artistData = (v: Record<string, string>): ArtistSignupData =>
+  ({ artistName: v.artistName, email: v.email, phone: v.phone, contactName: v.contactName, consent: true });
+const venueData = (v: Record<string, string>): VenueSignupData =>
+  ({ venueName: v.venueName, city: v.city, contactName: v.contactName, email: v.email, phone: v.phone, consent: true });
+
 export function createArtistSignupBlock(source?: ListingsSource): ComponentConfig<SignupFormProps> {
   const label = 'Artist sign-up form V1';
   return {
@@ -295,7 +302,7 @@ export function createArtistSignupBlock(source?: ListingsSource): ComponentConfi
     },
     render: ({ puck, ...props }) => source
       ? <SignupForm {...props} fields={ARTIST_FIELDS} isEditing={puck.isEditing}
-          onSend={(v) => source.signupArtist({ artistName: v.artistName, email: v.email, phone: v.phone, contactName: v.contactName, consent: true })} />
+          onSend={(v) => source.signupArtist(artistData(v))} />
       : notConnectedNote(puck.isEditing, label),
   };
 }
@@ -314,7 +321,32 @@ export function createVenueSignupBlock(source?: ListingsSource): ComponentConfig
     },
     render: ({ puck, ...props }) => source
       ? <SignupForm {...props} fields={VENUE_FIELDS} isEditing={puck.isEditing}
-          onSend={(v) => source.signupVenue({ venueName: v.venueName, city: v.city, contactName: v.contactName, email: v.email, phone: v.phone, consent: true })} />
+          onSend={(v) => source.signupVenue(venueData(v))} />
+      : notConnectedNote(puck.isEditing, label),
+  };
+}
+
+// The two sign-up forms above in one block: the same titles, fields, permission box and sending.
+export function createBothSignupBlock(source?: ListingsSource): ComponentConfig<BothSignupProps> {
+  const label = 'Artist and venue sign-up forms V1';
+  const artist = createArtistSignupBlock(source);
+  const venue = createVenueSignupBlock(source);
+  return {
+    label,
+    fields: {
+      artist: { type: 'object', label: 'Artist form', objectFields: textFields },
+      venue: { type: 'object', label: 'Venue form', objectFields: textFields },
+    },
+    defaultProps: { artist: artist.defaultProps as SignupFormProps, venue: venue.defaultProps as SignupFormProps },
+    render: ({ puck, artist: a, venue: v }) => source
+      ? (
+        <div className="site-colors grid w-full grid-cols-1 items-start gap-12 md:grid-cols-2 md:gap-6">
+          <SignupForm {...a} fields={ARTIST_FIELDS} isEditing={puck.isEditing}
+            onSend={(values) => source.signupArtist(artistData(values))} />
+          <SignupForm {...v} fields={VENUE_FIELDS} isEditing={puck.isEditing}
+            onSend={(values) => source.signupVenue(venueData(values))} />
+        </div>
+      )
       : notConnectedNote(puck.isEditing, label),
   };
 }
