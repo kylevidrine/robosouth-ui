@@ -22,7 +22,7 @@ export interface VenueSignupData { venueName: string; address?: string; city: st
 export interface BookingRequestData {
   name: string; email: string; phone: string; artist: string; eventType: string; date: string; venue: string; details: string;
 }
-export interface DirectoryEntry { name: string; city?: string; contactName: string; phone: string; email: string }
+export interface DirectoryEntry { name: string; genre?: string; city?: string; contactName: string; phone: string; email: string }
 
 export interface ListingsSource {
   // When true, the artist form also offers an optional genre box.
@@ -265,7 +265,7 @@ function Directory({ source, heading, show }: DirectoryProps & { source: Listing
   }, [source, show]);
 
   const words = search.trim().toLowerCase();
-  const found = words ? entries.filter((e) => [e.name, e.city, e.contactName].some((v) => v?.toLowerCase().includes(words))) : entries;
+  const found = words ? entries.filter((e) => [e.name, e.genre, e.city, e.contactName].some((v) => v?.toLowerCase().includes(words))) : entries;
   const current = Math.min(page, Math.max(1, Math.ceil(found.length / pageSize)));
   const shown = found.slice((current - 1) * pageSize, current * pageSize);
   const note = status === 'loading' ? 'Loading…'
@@ -288,6 +288,7 @@ function Directory({ source, heading, show }: DirectoryProps & { source: Listing
                 <CardTitle className="site-heading break-words text-lg">{entry.name}</CardTitle>
               </CardHeader>
               <CardContent className="flex flex-col gap-1 text-sm">
+                {entry.genre && <span className="break-words text-muted-foreground">{entry.genre}</span>}
                 {entry.city && <span className="text-muted-foreground">{entry.city}</span>}
                 <span>{entry.contactName}</span>
                 <a className="text-primary underline-offset-4 hover:underline" href={`tel:${entry.phone.replace(/[^\d+]/g, '')}`}>{entry.phone}</a>
