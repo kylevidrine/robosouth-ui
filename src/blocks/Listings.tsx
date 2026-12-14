@@ -2,7 +2,7 @@
 // (both side by side on desktop, stacked on phone), "Book an artist form" and "Directory list" (artists or venues). Both sign-up forms ask a permission question that needs a Yes or No before they
 // send (neither is picked to start with; a No is sent too); its wording is fixed here so it cannot be changed in the editor. The directory has a search box above the list and
 // the shared TablePager footer, 25 per page. Phone and desktop: forms are one centered column; the directory shows
-// one, two or three cards across. Stock shadcn Button, Card, Input, Label, Select, Textarea (plus Badge and
+// one, two or three cards across. Stock shadcn Button, Card, Input, Label, Select (plus Badge and
 // Pagination through TablePager). Colors and heading font come from the site (site-colors / site-heading).
 // Never sends or fetches on its own: the site passes a ListingsSource. Its functions throw when something fails.
 import { useEffect, useId, useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
@@ -12,15 +12,11 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Textarea } from '@/components/ui/textarea';
 import { TablePager } from '../frame/TablePager';
 import { NotConnected } from './NotConnected';
 
 export interface ArtistSignupData { artistName: string; genre?: string; email: string; phone: string; contactName: string; consent: boolean }
 export interface VenueSignupData { venueName: string; address?: string; city: string; state?: string; contactName: string; email: string; phone: string; consent: boolean }
-export interface BookingRequestData {
-  name: string; email: string; phone: string; artist: string; eventType: string; date: string; venue: string; details: string;
-}
 export interface DirectoryEntry { name: string; genre?: string; city?: string; contactName: string; phone: string; email: string }
 
 export interface ConsentChoiceProps { id: string; question: string; value: boolean | null; onChange: (value: boolean) => void }
@@ -35,16 +31,12 @@ export interface ListingsSource {
   venueStates?: string[];
   signupArtist: (data: ArtistSignupData) => Promise<void>;
   signupVenue: (data: VenueSignupData) => Promise<void>;
-  bookArtist: (data: BookingRequestData) => Promise<void>;
   // Only listings the site is allowed to show in public.
   loadArtists: () => Promise<DirectoryEntry[]>;
   loadVenues: () => Promise<DirectoryEntry[]>;
-  // Names offered in the booking form's artist list.
-  loadBookableArtists: () => Promise<string[]>;
 }
 
 export interface SignupFormProps { heading: string; introText: string; noteText: string; submitText: string; successMessage: string }
-export type BookArtistProps = SignupFormProps;
 export interface BothSignupProps { artist: SignupFormProps; venue: SignupFormProps }
 export interface DirectoryProps { heading: string; show: 'artists' | 'venues' }
 
@@ -180,69 +172,6 @@ function SignupForm({ fields, ConsentChoice, onSend, isEditing, heading, introTe
           </div>
         ))}
         <ConsentChoice id={`${id}-consent`} question={CONSENT_TEXT} value={consent} onChange={setConsent} />
-        <SubmitRow sending={sending} submitText={submitText} message={message} failed={failed} />
-      </form>
-    </Panel>
-  );
-}
-
-const NO_BOOKING: BookingRequestData = { name: '', email: '', phone: '', artist: '', eventType: '', date: '', venue: '', details: '' };
-
-function BookArtist({ source, isEditing, heading, introText, noteText, submitText, successMessage }:
-  BookArtistProps & { source: ListingsSource; isEditing: boolean }) {
-  const id = useId();
-  const [form, setForm] = useState<BookingRequestData>(NO_BOOKING);
-  const [artists, setArtists] = useState<string[] | null>(null);
-  const [loadFailed, setLoadFailed] = useState(false);
-  const { sending, message, failed, fail, send } = useSend(isEditing, successMessage);
-
-  useEffect(() => {
-    let live = true;
-    source.loadBookableArtists()
-      .then((names) => { if (live) setArtists(names); })
-      .catch(() => { if (live) setLoadFailed(true); });
-    return () => { live = false; };
-  }, [source]);
-
-  const set = (key: keyof BookingRequestData, value: string) => setForm((f) => ({ ...f, [key]: value }));
-  const field = (key: keyof BookingRequestData, label: string, max: number, extra: { type?: string; required?: boolean; placeholder?: string } = {}) => (
-    <div className="flex flex-col gap-2">
-      <Label htmlFor={`${id}-${key}`}>{label}</Label>
-      <Input id={`${id}-${key}`} type={extra.type ?? 'text'} required={extra.required} placeholder={extra.placeholder} maxLength={max}
-        value={form[key]} onChange={(e) => set(key, e.target.value)} />
-    </div>
-  );
-
-  const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (!form.artist) return fail('Please select an artist.');
-    void send(() => source.bookArtist(form), () => setForm(NO_BOOKING));
-  };
-
-  return (
-    <Panel heading={heading} introText={introText} noteText={noteText}>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        {field('name', 'Your Name *', 120, { required: true })}
-        {field('email', 'Your Email *', 200, { type: 'email', required: true })}
-        {field('phone', 'Your Phone *', 30, { type: 'tel', required: true })}
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-artist`}>Artist You Want to Book *</Label>
-          <Select value={form.artist} onValueChange={(value) => set('artist', String(value ?? ''))}>
-            <SelectTrigger id={`${id}-artist`} className="w-full">
-              <SelectValue>{form.artist || (artists ? 'Select an artist...' : loadFailed ? 'Artists could not be loaded' : 'Loading artists…')}</SelectValue>
-            </SelectTrigger>
-            <SelectContent className="site-colors">
-              {(artists ?? []).map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
-            </SelectContent>
-          </Select>
-        </div>
-        {field('eventType', 'Event Type', 100)}
-        {field('date', 'Tentative Date', 40, { placeholder: 'MM/DD/YY' })}
-        {field('venue', 'Location/Venue Name', 200)}
-        <div className="flex flex-col gap-2">
-          <Label htmlFor={`${id}-details`}>Any Additional Details</Label>
-          <Textarea id={`${id}-details`} rows={4} maxLength={2000} value={form.details} onChange={(e) => set('details', e.target.value)} />
-        </div>
         <SubmitRow sending={sending} submitText={submitText} message={message} failed={failed} />
       </form>
     </Panel>
@@ -389,24 +318,6 @@ export function createBothSignupBlock(source?: ListingsSource): ComponentConfig<
             ConsentChoice={source.ConsentChoice} onSend={(values, ok) => source.signupVenue(venueData({ ...values, contactName: `${values.firstName.trim()} ${values.lastName.trim()}` }, ok))} />
         </div>
       )
-      : notConnectedNote(puck.isEditing, label),
-  };
-}
-
-export function createBookArtistBlock(source?: ListingsSource): ComponentConfig<BookArtistProps> {
-  const label = 'Book an artist form V1';
-  return {
-    label,
-    fields: textFields,
-    defaultProps: {
-      heading: 'Live Music Booking Inquiries',
-      introText: 'Acadiana Music Hub connects venues and event organizers with local artists. Fill out the form below and we’ll forward your inquiry to the artist’s booking representative.',
-      noteText: 'We don’t handle bookings directly – we simply connect you with the artist’s booking contact who will discuss availability and pricing.',
-      submitText: 'Submit Booking Request',
-      successMessage: 'Booking request submitted successfully!',
-    },
-    render: ({ puck, ...props }) => source
-      ? <BookArtist {...props} source={source} isEditing={puck.isEditing} />
       : notConnectedNote(puck.isEditing, label),
   };
 }

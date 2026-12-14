@@ -7,7 +7,7 @@
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, BookArtist, Directory): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, Directory): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the data for the live sections. Every block is offered on every site. Never fetches on its own.
 import type { ComponentType, ReactNode } from 'react';
@@ -41,8 +41,8 @@ import {
 } from './AppBlocks';
 import { createMyToolsBlock, type ToolsSource } from './MyTools';
 import {
-  createArtistSignupBlock, createVenueSignupBlock, createBothSignupBlock, createBookArtistBlock, createDirectoryBlock,
-  type ListingsSource, type SignupFormProps, type BothSignupProps, type BookArtistProps, type DirectoryProps,
+  createArtistSignupBlock, createVenueSignupBlock, createBothSignupBlock, createDirectoryBlock,
+  type ListingsSource, type SignupFormProps, type BothSignupProps, type DirectoryProps,
 } from './Listings';
 import { createCalendarBlock, type CalendarProps, type EventsSource } from './EventsCalendar';
 import { createAlbumsBlock, type AlbumsProps, type LoadAlbums } from './Albums';
@@ -64,7 +64,6 @@ export type SiteBlockProps = {
   ArtistSignup: SignupFormProps;
   VenueSignup: SignupFormProps;
   ArtistVenueSignup: BothSignupProps;
-  BookArtist: BookArtistProps;
   Directory: DirectoryProps;
   WeekGuide: WeekGuideProps;
   Gallery: GalleryProps;
@@ -313,7 +312,6 @@ export function createSiteBlocks({
   components.ArtistSignup = createArtistSignupBlock(listings);
   components.VenueSignup = createVenueSignupBlock(listings);
   components.ArtistVenueSignup = createBothSignupBlock(listings);
-  components.BookArtist = createBookArtistBlock(listings);
   components.Directory = createDirectoryBlock(listings);
 
   return {
