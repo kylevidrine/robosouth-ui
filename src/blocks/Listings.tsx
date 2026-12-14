@@ -1,15 +1,14 @@
 // Listing blocks for the website editor: "Artist sign-up form", "Venue sign-up form", "Artist and venue sign-up forms"
-// (both side by side on desktop, stacked on phone), "Book an artist form" and "Directory list" (artists or venues). Both sign-up forms need an unchecked permission box ticked before they send;
-// its wording is fixed here so it cannot be changed in the editor. The directory has a search box above the list and
+// (both side by side on desktop, stacked on phone), "Book an artist form" and "Directory list" (artists or venues). Both sign-up forms ask a permission question that needs a Yes or No before they
+// send (neither is picked to start with; a No is sent too); its wording is fixed here so it cannot be changed in the editor. The directory has a search box above the list and
 // the shared TablePager footer, 25 per page. Phone and desktop: forms are one centered column; the directory shows
-// one, two or three cards across. Stock shadcn Button, Card, Checkbox, Input, Label, Select, Textarea (plus Badge and
+// one, two or three cards across. Stock shadcn Button, Card, Input, Label, Select, Textarea (plus Badge and
 // Pagination through TablePager). Colors and heading font come from the site (site-colors / site-heading).
 // Never sends or fetches on its own: the site passes a ListingsSource. Its functions throw when something fails.
-import { useEffect, useId, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useState, type ComponentType, type FormEvent, type ReactNode } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -24,7 +23,12 @@ export interface BookingRequestData {
 }
 export interface DirectoryEntry { name: string; genre?: string; city?: string; contactName: string; phone: string; email: string }
 
+export interface ConsentChoiceProps { id: string; question: string; value: boolean | null; onChange: (value: boolean) => void }
+
 export interface ListingsSource {
+  // The site's own Yes/No control for the permission question (stock shadcn RadioGroup). Passed in by the site so that
+  // sites without listings need no extra component installed.
+  ConsentChoice: ComponentType<ConsentChoiceProps>;
   // When true, the artist form also offers an optional genre box.
   artistGenre?: boolean;
   // When given, the venue form also asks for a street address and a state picked from this list (both required).
@@ -45,7 +49,7 @@ export interface BothSignupProps { artist: SignupFormProps; venue: SignupFormPro
 export interface DirectoryProps { heading: string; show: 'artists' | 'venues' }
 
 const CONSENT_TEXT = 'I give Acadiana Music Hub permission to publicly post the contact name, phone number and email I entered on its website.';
-const CONSENT_MISSING = 'Please check the permission box to continue.';
+const CONSENT_MISSING = 'Please choose Yes or No to continue.';
 const SEND_FAILED = 'Error submitting form. Please try again.';
 
 // 3371234567 -> 337-123-4567 while typing.
@@ -135,20 +139,20 @@ function useSend(isEditing: boolean, successMessage: string) {
   return { sending, message, failed, fail, send };
 }
 
-function SignupForm({ fields, onSend, isEditing, heading, introText, noteText, submitText, successMessage }:
-  SignupFormProps & { fields: FieldSpec[]; onSend: (values: Record<string, string>) => Promise<void>; isEditing: boolean }) {
+function SignupForm({ fields, ConsentChoice, onSend, isEditing, heading, introText, noteText, submitText, successMessage }:
+  SignupFormProps & { fields: FieldSpec[]; ConsentChoice: ComponentType<ConsentChoiceProps>; onSend: (values: Record<string, string>, consent: boolean) => Promise<void>; isEditing: boolean }) {
   const id = useId();
   const empty = () => Object.fromEntries(fields.map((f) => [f.key, '']));
   const [values, setValues] = useState<Record<string, string>>(empty);
-  const [consent, setConsent] = useState(false);
+  const [consent, setConsent] = useState<boolean | null>(null);
   const { sending, message, failed, fail, send } = useSend(isEditing, successMessage);
 
   const handleSubmit = (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     const unpicked = fields.find((f) => f.options && f.required && !values[f.key]);
     if (unpicked) return fail(`Please select a ${unpicked.label.replace(' *', '').toLowerCase()}.`);
-    if (!consent) return fail(CONSENT_MISSING);
-    void send(() => onSend(values), () => { setValues(empty()); setConsent(false); });
+    if (consent === null) return fail(CONSENT_MISSING);
+    void send(() => onSend(values, consent), () => { setValues(empty()); setConsent(null); });
   };
 
   return (
@@ -173,10 +177,7 @@ function SignupForm({ fields, onSend, isEditing, heading, introText, noteText, s
             )}
           </div>
         ))}
-        <div className="flex items-start gap-3">
-          <Checkbox id={`${id}-consent`} required checked={consent} onCheckedChange={(checked) => setConsent(checked === true)} />
-          <Label htmlFor={`${id}-consent`} className="leading-snug">{CONSENT_TEXT}</Label>
-        </div>
+        <ConsentChoice id={`${id}-consent`} question={CONSENT_TEXT} value={consent} onChange={setConsent} />
         <SubmitRow sending={sending} submitText={submitText} message={message} failed={failed} />
       </form>
     </Panel>
@@ -315,15 +316,15 @@ function notConnectedNote(editing: boolean, label: string) {
   return <NotConnected editing={editing} text={`${label}: this site has no listings connected yet.`} />;
 }
 
-// What each sign-up form sends. The forms only send once the permission box is ticked.
-const artistData = (v: Record<string, string>): ArtistSignupData =>
+// What each sign-up form sends, with the Yes or No that was picked.
+const artistData = (v: Record<string, string>, consent: boolean): ArtistSignupData =>
   ({
-    artistName: v.artistName, email: v.email, phone: v.phone, contactName: v.contactName, consent: true,
+    artistName: v.artistName, email: v.email, phone: v.phone, contactName: v.contactName, consent,
     ...('genre' in v ? { genre: v.genre } : {}),
   });
-const venueData = (v: Record<string, string>): VenueSignupData =>
+const venueData = (v: Record<string, string>, consent: boolean): VenueSignupData =>
   ({
-    venueName: v.venueName, city: v.city, contactName: v.contactName, email: v.email, phone: v.phone, consent: true,
+    venueName: v.venueName, city: v.city, contactName: v.contactName, email: v.email, phone: v.phone, consent,
     ...('state' in v ? { address: v.address, state: v.state } : {}),
   });
 
@@ -341,7 +342,7 @@ export function createArtistSignupBlock(source?: ListingsSource): ComponentConfi
     },
     render: ({ puck, ...props }) => source
       ? <SignupForm {...props} fields={artistFields(source.artistGenre)} isEditing={puck.isEditing}
-          onSend={(v) => source.signupArtist(artistData(v))} />
+          ConsentChoice={source.ConsentChoice} onSend={(v, ok) => source.signupArtist(artistData(v, ok))} />
       : notConnectedNote(puck.isEditing, label),
   };
 }
@@ -360,12 +361,12 @@ export function createVenueSignupBlock(source?: ListingsSource): ComponentConfig
     },
     render: ({ puck, ...props }) => source
       ? <SignupForm {...props} fields={venueFields(source.venueStates)} isEditing={puck.isEditing}
-          onSend={(v) => source.signupVenue(venueData(v))} />
+          ConsentChoice={source.ConsentChoice} onSend={(v, ok) => source.signupVenue(venueData(v, ok))} />
       : notConnectedNote(puck.isEditing, label),
   };
 }
 
-// The two sign-up forms above in one block: the same titles, fields, permission box and sending.
+// The two sign-up forms above in one block: the same titles, fields, permission question and sending.
 export function createBothSignupBlock(source?: ListingsSource): ComponentConfig<BothSignupProps> {
   const label = 'Artist and venue sign-up forms V1';
   const artist = createArtistSignupBlock(source);
@@ -381,9 +382,9 @@ export function createBothSignupBlock(source?: ListingsSource): ComponentConfig<
       ? (
         <div className="site-colors grid w-full grid-cols-1 items-start gap-12 md:grid-cols-2 md:gap-6">
           <SignupForm {...a} fields={artistFields(source.artistGenre)} isEditing={puck.isEditing}
-            onSend={(values) => source.signupArtist(artistData(values))} />
+            ConsentChoice={source.ConsentChoice} onSend={(values, ok) => source.signupArtist(artistData(values, ok))} />
           <SignupForm {...v} fields={venueFields(source.venueStates)} isEditing={puck.isEditing}
-            onSend={(values) => source.signupVenue(venueData(values))} />
+            ConsentChoice={source.ConsentChoice} onSend={(values, ok) => source.signupVenue(venueData(values, ok))} />
         </div>
       )
       : notConnectedNote(puck.isEditing, label),
