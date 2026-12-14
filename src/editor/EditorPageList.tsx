@@ -3,7 +3,8 @@
 // An Upload flyer row opens FlyerUploadForm when the site passes onUploadFlyer; when it also passes the three flyer list
 // functions, the row has a View flyers button that opens FlyerList (every flyer, with delete).
 // Phone and desktop: one column of rows (EditorShell). Stock shadcn Card, Button, Input, AlertDialog, Dialog, Label and Sonner (Toaster).
-// Which parts show is decided by the `features` prop (the site's Site Features entry): Pages module (list, New page box, delete)
+// When the site passes onChangeAccess, each page row and the New page box have a "Who can see this" drop-down
+// (Everyone or Admin only; the home page is always Everyone). Which parts show is decided by the `features` prop (the site's Site Features entry): Pages module (list, New page box, delete)
 // only when features.pages is true, Upload flyer row and View flyers only when features.flyers is true, Site colors box only when features.colors is true.
 // The Media library box is always shown (when the site passes onEditMedia). All three false shows a notice.
 // Takes the site's functions as props; never fetches on its own and never names a site.
@@ -23,8 +24,11 @@ import { EditorShell } from './EditorShell';
 import { FlyerUploadForm, type FlyerUpload } from './FlyerUploadForm';
 import { FlyerList, type FlyerSummary } from './FlyerList';
 import { TablePager } from '../frame/TablePager';
+import { Choice } from '../kit/Choice';
 
-export type EditorPageSummary = { slug: string; updatedAt: string };
+export type PageAccess = 'everyone' | 'admin';
+export type EditorPageSummary = { slug: string; updatedAt: string; access?: PageAccess };
+const ACCESS_OPTIONS = [{ value: 'everyone', label: 'Everyone' }, { value: 'admin', label: 'Admin only' }];
 // Which editor parts a site has turned on (a site with no entry passes all three as false).
 export type SiteFeatures = { pages: boolean; flyers: boolean; colors: boolean };
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -40,7 +44,10 @@ interface EditorPageListProps {
   // Names the site already uses for other addresses; a new page cannot be given one of them.
   reservedSlugs?: string[];
   onSignOut: () => void;
-  onOpenPage: (slug: string) => void;
+  // For a new page, access is what was chosen in the New page box (only when onChangeAccess is passed).
+  onOpenPage: (slug: string, access?: PageAccess) => void;
+  // Saves who can see a page; the "Who can see this" drop-downs show only when passed. Throws with a readable message.
+  onChangeAccess?: (slug: string, access: PageAccess) => Promise<void>;
   onViewPage: (slug: string) => void;
   onEditSite: () => void;
   // Opens the site colors entry; the row is shown only when the site offers it.
@@ -63,8 +70,10 @@ interface EditorPageListProps {
 }
 
 export function EditorPageList({
-  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditMessages, onEditMenu, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage,
+  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditMessages, onEditMenu, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage, onChangeAccess,
 }: EditorPageListProps) {
+  const [newAccess, setNewAccess] = useState<PageAccess>('everyone');
+  const [savingAccess, setSavingAccess] = useState<string | null>(null);
   const [newSlug, setNewSlug] = useState('');
   const [toDelete, setToDelete] = useState<string | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -93,6 +102,19 @@ export function EditorPageList({
       toast.error(e instanceof Error ? e.message : 'Could not delete this page. Try again.');
     } finally {
       setDeleting(false);
+    }
+  };
+
+  const changeAccess = async (slug: string, access: PageAccess) => {
+    if (!onChangeAccess) return;
+    setSavingAccess(slug);
+    try {
+      await onChangeAccess(slug, access);
+      toast.success(access === 'admin' ? `${slug} is now admin only` : `${slug} is now visible to everyone`);
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : 'Could not change who can see this page. Try again.');
+    } finally {
+      setSavingAccess(null);
     }
   };
 
@@ -133,7 +155,13 @@ export function EditorPageList({
                     <p className="font-medium break-words">{p.slug}</p>
                     <p className="text-xs text-muted-foreground">Last published {new Date(p.updatedAt).toLocaleString()}</p>
                   </div>
-                  <div className="flex flex-wrap gap-2 shrink-0">
+                  <div className="flex flex-wrap items-center gap-2 shrink-0">
+                    {onChangeAccess && p.slug !== 'home' && (
+                      <div className="w-36">
+                        <Choice label={`Who can see ${p.slug}`} value={savingAccess === p.slug ? '' : p.access ?? 'everyone'}
+                          placeholder="Saving…" options={ACCESS_OPTIONS} onChange={(v) => changeAccess(p.slug, v as PageAccess)} />
+                      </div>
+                    )}
                     <Button variant="outline" size="sm" onClick={() => onViewPage(p.slug)}>View</Button>
                     <Button size="sm" onClick={() => onOpenPage(p.slug)}>Edit</Button>
                     <Button variant="destructive" size="sm" onClick={() => setToDelete(p.slug)}>Delete</Button>
@@ -146,13 +174,22 @@ export function EditorPageList({
                 onPageSizeChange={(n) => { setPageSize(n); setPage(1); }} />
             )}
             <Separator />
-            <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (valid) onOpenPage(newSlug); }}>
+            <form className="flex flex-col gap-2" onSubmit={(e) => { e.preventDefault(); if (valid) onOpenPage(newSlug, onChangeAccess ? newAccess : undefined); }}>
               <label htmlFor="new-page" className="text-sm font-medium">New page</label>
               <div className="flex gap-2">
                 <Input id="new-page" placeholder="Page name" value={newSlug}
                   onChange={(e) => setNewSlug(e.target.value.toLowerCase().replace(/\s+/g, '-'))} />
                 <Button type="submit" disabled={!valid}>Create</Button>
               </div>
+              {onChangeAccess && (
+                <div className="flex items-center gap-2">
+                  <span className="text-sm text-muted-foreground">Who can see this</span>
+                  <div className="w-36">
+                    <Choice label="Who can see the new page" value={newAccess} options={ACCESS_OPTIONS}
+                      onChange={(v) => setNewAccess(v as PageAccess)} />
+                  </div>
+                </div>
+              )}
               <p className="text-xs text-muted-foreground">Lowercase letters, numbers and dashes.{reserved && ' That name is already used by the site. Choose another.'}{valid && ` Visitors will see it at ${pagePath(newSlug)}.`}</p>
             </form>
           </CardContent>

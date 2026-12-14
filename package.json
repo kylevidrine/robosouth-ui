@@ -28,6 +28,10 @@
       "types": "./src/tickers.d.ts",
       "default": "./src/tickers.js"
     },
+    "./page-access": {
+      "types": "./src/page-access.d.ts",
+      "default": "./src/page-access.js"
+    },
     "./accounts": {
       "types": "./src/accounts.d.ts",
       "default": "./src/accounts.js"
