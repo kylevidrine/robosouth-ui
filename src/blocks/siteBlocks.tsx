@@ -7,7 +7,7 @@
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the data for the live sections. Every block is offered on every site. Never fetches on its own.
 import type { ComponentType, ReactNode } from 'react';
@@ -39,6 +39,7 @@ import {
   createSolutionListBlock, createCalculatorBlock, createSponsorRequestBlock, createAppDocumentBlock, shareLinkBlock, routeSelectorBlock,
   type SolutionsSource, type Calculators, type SponsorSource, type AppDocsSource, type AppDocumentKind,
 } from './AppBlocks';
+import { createMyToolsBlock, type ToolsSource } from './MyTools';
 import { createCalendarBlock, type CalendarProps, type EventsSource } from './EventsCalendar';
 import { createAlbumsBlock, type AlbumsProps, type LoadAlbums } from './Albums';
 import { createShopBlock, type ShopProps, type ShopAdapter } from './Shop';
@@ -86,6 +87,7 @@ export type SiteBlockProps = {
   AppDocument: { kind: AppDocumentKind };
   ShareLink: Record<string, never>;
   RouteSelector: { heading: string; question: string; max: number };
+  MyTools: Record<string, never>;
 };
 
 export interface SiteBlocksOptions {
@@ -119,6 +121,8 @@ export interface SiteBlocksOptions {
   calculators?: Calculators;
   sponsor?: SponsorSource;
   appDocs?: AppDocsSource;
+  // The signed-in person's tools (MyTools.tsx).
+  tools?: ToolsSource;
 }
 
 // Shown only inside the editor when a block has nothing filled in yet, so the owner can see and click it.
@@ -129,7 +133,7 @@ function EmptyHint({ isEditing, text }: { isEditing: boolean; text: string }) {
 
 export function createSiteBlocks({
   Link, EditorFrame, media, events, gallery, weekGigs, loadAlbums, loadVideos, submitContact, shop,
-  birthdayMessage, alertMessage, alertSample, solutions, calculators, sponsor, appDocs,
+  birthdayMessage, alertMessage, alertSample, solutions, calculators, sponsor, appDocs, tools,
 }: SiteBlocksOptions): Config<SiteBlockProps> {
   const components: Partial<Config<SiteBlockProps>['components']> = {
     Hero: {
@@ -294,6 +298,7 @@ export function createSiteBlocks({
   components.AppDocument = createAppDocumentBlock(appDocs);
   components.ShareLink = shareLinkBlock;
   components.RouteSelector = routeSelectorBlock;
+  components.MyTools = createMyToolsBlock(tools);
 
   return {
     root: {
