@@ -48,8 +48,8 @@ export interface AdminTableOptions {
   // disabled unless row.has_access_record is true. A row with deleted: true is a record whose account is gone: its plan
   // reads Deleted and it has only the Clear button.
   clearAccess?: boolean;
-  // Keeps Signed up and Last sign-in on narrow screens too (the table scrolls sideways).
-  datesOnPhone?: boolean;
+  // Heading of the Method column (default "Method"), for lists whose rows are not people, for example "Trade".
+  methodHeader?: string;
   // Extra columns after Last sign-in.
   extraColumns?: { header: string; render: (row: AdminUserRow) => ReactNode; className?: string }[];
   // A small line under the email.
@@ -79,7 +79,6 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
   const planLabel: Record<string, string> = { ...PLAN_LABEL, ...options.planLabels };
   const extraColumns = options.extraColumns ?? [];
   const flags = options.flags ?? [];
-  const dateClass = options.datesOnPhone ? undefined : 'max-lg:hidden';
   const colCount = 8 + extraColumns.length + flags.length + (options.clearAccess ? 1 : 0);
   const [rows, setRows] = useState<AdminUserRow[] | null>(null);
   const [error, setError] = useState('');
@@ -89,6 +88,10 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
   const [toDelete, setToDelete] = useState<AdminUserRow | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState('');
+  // When the server answers 409 with confirmEmail, that address has to be typed before the delete goes through
+  // (a company with a reviewer or owner login in it). Each typed address is kept and sent again with the next try.
+  const [typedEmails, setTypedEmails] = useState<string[]>([]);
+  const [askEmail, setAskEmail] = useState<string | null>(null);
   const [reload, setReload] = useState(0);
   const [planError, setPlanError] = useState('');
   const [toUnprotect, setToUnprotect] = useState<AdminUserRow | null>(null);
@@ -104,14 +107,23 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
     if (!toDelete) return;
     setDeleting(true);
     setDeleteError('');
+    const typed = confirmEmail ? [...typedEmails, confirmEmail] : typedEmails;
     try {
-      const r = await authFetch('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: toDelete.email, id: toDelete.id, confirmEmail }) });
+      const r = await authFetch('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: toDelete.email, id: toDelete.id, confirmEmail, confirmEmails: typed }) });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
+        if (r.status === 409 && typeof d.confirmEmail === 'string') {
+          setTypedEmails(typed);
+          setAskEmail(d.confirmEmail);
+          return;
+        }
+        setAskEmail(null);
         setDeleteError(d.error || 'Could not delete that account.');
         return;
       }
       setToDelete(null);
+      setAskEmail(null);
+      setTypedEmails([]);
       setReload((n) => n + 1);
     } catch {
       setDeleteError('Could not reach the server. Try again.');
@@ -216,10 +228,10 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
-                <TableHead className="max-md:hidden">Method</TableHead>
+                <TableHead className="max-md:hidden">{options.methodHeader ?? 'Method'}</TableHead>
                 <TableHead>Plan</TableHead>
-                <TableHead className={dateClass}>Signed up</TableHead>
-                <TableHead className={dateClass}>Last sign-in</TableHead>
+                <TableHead>Signed up</TableHead>
+                <TableHead>Last sign-in</TableHead>
                 {extraColumns.map((c) => <TableHead key={c.header} className={c.className}>{c.header}</TableHead>)}
                 {flags.map((f) => <TableHead key={f.key}>{f.label}</TableHead>)}
                 <TableHead>Protected</TableHead>
@@ -245,8 +257,8 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
                     </Select>
                     )}
                   </TableCell>
-                  <TableCell className={dateClass}>{when(r.signed_up)}</TableCell>
-                  <TableCell className={dateClass}>{when(r.last_sign_in)}</TableCell>
+                  <TableCell>{when(r.signed_up)}</TableCell>
+                  <TableCell>{when(r.last_sign_in)}</TableCell>
                   {extraColumns.map((c) => <TableCell key={c.header} className={c.className}>{c.render(r)}</TableCell>)}
                   {flags.map((f) => (
                     <TableCell key={f.key}>
@@ -268,7 +280,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
                       aria-label={r.protected ? `${r.name || r.email} is protected and cannot be deleted` : `Delete ${r.name || r.email}`}
                       title={r.protected ? 'Protected. Uncheck Protected to delete.' : undefined}
                       disabled={locked(r)}
-                      onClick={() => { if (locked(r)) return; setDeleteError(''); setToDelete(r); }}
+                      onClick={() => { if (locked(r)) return; setDeleteError(''); setTypedEmails([]); setAskEmail(null); setToDelete(r); }}
                     >
                       <Trash2 />
                     </Button>}
@@ -294,7 +306,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <AlertDialog open={!!toDelete && !isSpecialAccount(toDelete.email)} onOpenChange={(o) => { if (!o) setToDelete(null); }}>
+      <AlertDialog open={!!toDelete && !askEmail && !isSpecialAccount(toDelete.email)} onOpenChange={(o) => { if (!o) setToDelete(null); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>Delete {toDelete?.name || toDelete?.email}?</AlertDialogTitle>
@@ -310,10 +322,10 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
         </AlertDialogContent>
       </AlertDialog>
       <SpecialDeleteDialog
-        email={toDelete && isSpecialAccount(toDelete.email) ? toDelete.email : null}
+        email={askEmail ?? (toDelete && isSpecialAccount(toDelete.email) ? toDelete.email : null)}
         busy={deleting}
         error={deleteError}
-        onCancel={() => setToDelete(null)}
+        onCancel={() => { setToDelete(null); setAskEmail(null); setTypedEmails([]); }}
         onConfirm={(typed) => void confirmDelete(typed)}
       />
     </div>
