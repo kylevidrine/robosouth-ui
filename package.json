@@ -36,6 +36,10 @@
       "types": "./src/apple.d.ts",
       "default": "./src/apple.js"
     },
+    "./access-lock": {
+      "types": "./src/access-lock.d.ts",
+      "default": "./src/access-lock.js"
+    },
     "./accounts": {
       "types": "./src/accounts.d.ts",
       "default": "./src/accounts.js"
