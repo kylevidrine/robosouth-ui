@@ -35,6 +35,7 @@ export interface AdminUserRow {
   // Apps whose accounts are not keyed by email send their own id; it travels with every change and delete request.
   id?: string;
   // Anything else the app wants to show or toggle for a row (read by extraColumns, emailNote and flags).
+  // locked: true keeps the Protected box and the Delete button switched off for this row (accounts nobody may change here).
   [extra: string]: unknown;
 }
 
@@ -63,6 +64,11 @@ export interface AdminTableOptions {
   title?: string;
   description?: string;
   searchPlaceholder?: string;
+  // Where the app's server answers for this list (GET list, DELETE, PUT /plan, /protected, /flag). Default /api/admin/users.
+  // A second list on the same page (see AdminConsole extraTables) uses its own address.
+  apiPath?: string;
+  // Leaves out the Plan column, for lists that have no plan (for example the logins behind the companies).
+  hidePlan?: boolean;
 }
 
 interface AdminUsersTableProps {
@@ -80,7 +86,10 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
   const planLabel: Record<string, string> = { ...PLAN_LABEL, ...options.planLabels };
   const extraColumns = options.extraColumns ?? [];
   const flags = options.flags ?? [];
-  const colCount = 8 + extraColumns.length + flags.length + (options.clearAccess ? 1 : 0);
+  const api = options.apiPath ?? '/api/admin/users';
+  const showPlan = !options.hidePlan;
+  const sameRow = (a: AdminUserRow, b: AdminUserRow) => (b.id ? a.id === b.id : a.email === b.email);
+  const colCount = (showPlan ? 8 : 7) + extraColumns.length + flags.length + (options.clearAccess ? 1 : 0);
   const [rows, setRows] = useState<AdminUserRow[] | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -98,11 +107,11 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
   const [toUnprotect, setToUnprotect] = useState<AdminUserRow | null>(null);
 
   useEffect(() => {
-    authFetch('/api/admin/users')
+    authFetch(api)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(`Could not load users (${r.status})`))))
       .then(setRows)
       .catch((err) => setError(err.message));
-  }, [authFetch, reload]);
+  }, [authFetch, reload, api]);
 
   const confirmDelete = async (confirmEmail?: string) => {
     if (!toDelete) return;
@@ -110,7 +119,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
     setDeleteError('');
     const typed = confirmEmail ? [...typedEmails, confirmEmail] : typedEmails;
     try {
-      const r = await authFetch('/api/admin/users', { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: toDelete.email, id: toDelete.id, confirmEmail, confirmEmails: typed }) });
+      const r = await authFetch(api, { method: 'DELETE', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: toDelete.email, id: toDelete.id, confirmEmail, confirmEmails: typed }) });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         if (r.status === 409 && typeof d.confirmEmail === 'string') {
@@ -137,13 +146,13 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
     const email = row.email;
     setPlanError('');
     try {
-      const r = await authFetch('/api/admin/users/plan', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, id: row.id, plan }) });
+      const r = await authFetch(`${api}/plan`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, id: row.id, plan }) });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         setPlanError(d.error || 'Could not change that plan.');
         return;
       }
-      setRows((prev) => (prev ? prev.map((u) => (u.email === email ? { ...u, plan } : u)) : prev));
+      setRows((prev) => (prev ? prev.map((u) => (sameRow(u, row) ? { ...u, plan } : u)) : prev));
     } catch {
       setPlanError('Could not reach the server. Try again.');
     }
@@ -151,16 +160,16 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
 
   const changeProtected = async (row: AdminUserRow, value: boolean) => {
     const email = row.email;
-    setRows((prev) => (prev ? prev.map((u) => (u.email === email ? { ...u, protected: value } : u)) : prev));
+    setRows((prev) => (prev ? prev.map((u) => (sameRow(u, row) ? { ...u, protected: value } : u)) : prev));
     try {
-      const r = await authFetch('/api/admin/users/protected', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, id: row.id, protected: value }) });
+      const r = await authFetch(`${api}/protected`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, id: row.id, protected: value }) });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         throw new Error(d.error || 'Could not change protection for that account.');
       }
       toast.success(value ? 'Account protected' : 'Account no longer protected');
     } catch (err) {
-      setRows((prev) => (prev ? prev.map((u) => (u.email === email ? { ...u, protected: !value } : u)) : prev));
+      setRows((prev) => (prev ? prev.map((u) => (sameRow(u, row) ? { ...u, protected: !value } : u)) : prev));
       toast.error(err instanceof Error && err.message !== 'Failed to fetch' ? err.message : 'Could not reach the server. Try again.');
     }
   };
@@ -183,10 +192,10 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
   };
 
   const changeFlag = async (row: AdminUserRow, key: string, value: boolean) => {
-    const set = (v: boolean) => setRows((prev) => (prev ? prev.map((u) => (u.email === row.email ? { ...u, [key]: v } : u)) : prev));
+    const set = (v: boolean) => setRows((prev) => (prev ? prev.map((u) => (sameRow(u, row) ? { ...u, [key]: v } : u)) : prev));
     set(value);
     try {
-      const r = await authFetch('/api/admin/users/flag', { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: row.email, id: row.id, key, value }) });
+      const r = await authFetch(`${api}/flag`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email: row.email, id: row.id, key, value }) });
       if (!r.ok) {
         const d = await r.json().catch(() => ({}));
         throw new Error(d.error || 'Could not save that change.');
@@ -207,7 +216,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
   if (!rows) return <div className="flex h-64 items-center justify-center"><Spinner className="size-8" /></div>;
 
   const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
-  const locked = (r: AdminUserRow) => r.protected || r.email.toLowerCase() === currentEmail.toLowerCase();
+  const locked = (r: AdminUserRow) => r.protected || r.locked === true || r.email.toLowerCase() === currentEmail.toLowerCase();
 
   return (
     <div className="flex-1 overflow-y-auto p-4">
@@ -230,7 +239,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead className="max-md:hidden">{options.methodHeader ?? 'Method'}</TableHead>
-                <TableHead>Plan</TableHead>
+                {showPlan && <TableHead>Plan</TableHead>}
                 <TableHead>Signed up</TableHead>
                 <TableHead>Last sign-in</TableHead>
                 {extraColumns.map((c) => <TableHead key={c.header} className={c.className}>{c.header}</TableHead>)}
@@ -248,7 +257,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
                   <TableCell className="whitespace-normal">{r.name || '-'}</TableCell>
                   <TableCell className="whitespace-normal break-all">{r.email}{options.emailNote?.(r)}</TableCell>
                   <TableCell className="max-md:hidden"><div className="flex gap-1">{r.methods.map((m) => <Badge key={m} variant="outline">{m}</Badge>)}</div></TableCell>
-                  <TableCell>
+                  {showPlan && <TableCell>
                     {r.deleted ? 'Deleted' : (
                     <Select value={r.plan || planKeys[0]} onValueChange={(v) => void changePlan(r, v as string)}>
                       <SelectTrigger size="sm" className="w-28" aria-label={`Plan for ${r.name || r.email}`}><SelectValue>{planLabel[r.plan || planKeys[0]]}</SelectValue></SelectTrigger>
@@ -257,7 +266,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
                       </SelectContent>
                     </Select>
                     )}
-                  </TableCell>
+                  </TableCell>}
                   <TableCell>{when(r.signed_up)}</TableCell>
                   <TableCell>{when(r.last_sign_in)}</TableCell>
                   {extraColumns.map((c) => <TableCell key={c.header} className={c.className}>{c.render(r)}</TableCell>)}
@@ -267,7 +276,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
                     </TableCell>
                   ))}
                   <TableCell>
-                    {!r.deleted && <Checkbox checked={r.protected} onCheckedChange={(v) => { if (v === true) void changeProtected(r, true); else setToUnprotect(r); }} aria-label={`Protect ${r.name || r.email} from being deleted`} />}
+                    {!r.deleted && <Checkbox checked={r.protected} disabled={r.locked === true} onCheckedChange={(v) => { if (v === true) void changeProtected(r, true); else setToUnprotect(r); }} aria-label={`Protect ${r.name || r.email} from being deleted`} />}
                   </TableCell>
                   {options.clearAccess && (
                     <TableCell>

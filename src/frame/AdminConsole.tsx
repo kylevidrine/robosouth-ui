@@ -75,6 +75,8 @@ interface AdminConsoleProps {
   children?: ReactNode | ((ctx: { authFetch: (input: string, init?: RequestInit) => Promise<Response> }) => ReactNode);
   // Where the extra cards go: 'above' the Users list (default, how every app works today) or 'below' it.
   childrenPosition?: 'above' | 'below';
+  // Further lists shown under the main list (for example the people behind the companies). Each one has its own server address (apiPath) and its own options.
+  extraTables?: AdminTableOptions[];
 }
 
 const initials = (name: string) => name.split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
@@ -98,7 +100,7 @@ function consoleTheme(auth?: AdminAuthLook): React.CSSProperties | undefined {
 
 type Me = { email: string; name: string; picture: string } | null;
 
-export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', apiBase = '/api/auth', serverUrl = '', table, children, childrenPosition = 'above' }: AdminConsoleProps) {
+export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', apiBase = '/api/auth', serverUrl = '', table, children, childrenPosition = 'above', extraTables }: AdminConsoleProps) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<Me>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -290,6 +292,7 @@ export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', ap
       </header>
       {children && childrenPosition === 'above' && <div className="px-4 pt-4">{typeof children === 'function' ? children({ authFetch }) : children}</div>}
       <AdminUsersTable authFetch={authFetch} currentEmail={user.email} options={table} />
+      {extraTables?.map((t) => <AdminUsersTable key={t.apiPath ?? t.title} authFetch={authFetch} currentEmail={user.email} options={t} />)}
       {children && childrenPosition === 'below' && <div className="px-4 pb-4">{typeof children === 'function' ? children({ authFetch }) : children}</div>}
       <Toaster />
     </div>
