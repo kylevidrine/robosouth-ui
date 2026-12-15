@@ -67,6 +67,8 @@ interface AdminConsoleProps {
   // Where the app's sign-in routes live (/email-login, /url, /me, /logout). Default /api/auth. An app whose customer sign-in already uses
   // those addresses gives the admin routes their own base (for example /api/admin/auth).
   apiBase?: string;
+  // Address of the app's server when it is not the same site as the page (for example https://api.example.com). Put in front of every /api address the console calls. Default: the page's own site.
+  serverUrl?: string;
   // Optional changes to the Users list for apps whose accounts need more than the standard columns.
   table?: AdminTableOptions;
   // Extra cards above the Users list. Either the cards, or a function that receives authFetch (adds the sign-in token) for cards that call the app's server.
@@ -94,7 +96,7 @@ function consoleTheme(auth?: AdminAuthLook): React.CSSProperties | undefined {
 
 type Me = { email: string; name: string; picture: string } | null;
 
-export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', apiBase = '/api/auth', table, children }: AdminConsoleProps) {
+export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', apiBase = '/api/auth', serverUrl = '', table, children }: AdminConsoleProps) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<Me>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -107,8 +109,8 @@ export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', ap
     const token = localStorage.getItem(tokenKey);
     const headers: Record<string, string> = { ...(init.headers as Record<string, string>) };
     if (token) headers['Authorization'] = `Bearer ${token}`;
-    return fetch(input, { ...init, headers });
-  }, [tokenKey]);
+    return fetch(`${serverUrl}${input}`, { ...init, headers });
+  }, [tokenKey, serverUrl]);
 
   const loadMe = React.useCallback(async () => {
     try {
@@ -128,7 +130,7 @@ export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', ap
 
   const signOut = () => {
     const token = localStorage.getItem(tokenKey);
-    if (token) void fetch(`${apiBase}/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, keepalive: true }).catch(() => {});
+    if (token) void fetch(`${serverUrl}${apiBase}/logout`, { method: 'POST', headers: { Authorization: `Bearer ${token}` }, keepalive: true }).catch(() => {});
     localStorage.removeItem(tokenKey);
     setUser(null);
     setIsAdmin(false);
@@ -140,7 +142,7 @@ export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', ap
     setError('');
     setBusy(true);
     try {
-      const response = await fetch(`${apiBase}/email-login`, {
+      const response = await fetch(`${serverUrl}${apiBase}/email-login`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email, password }),
@@ -160,12 +162,16 @@ export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', ap
     const popup = window.open('', 'google-oauth', 'width=500,height=650');
     if (!popup) { setError('Your browser blocked the sign-in window.'); return; }
     try {
-      const response = await fetch(`${apiBase}/url`);
+      const response = await fetch(`${serverUrl}${apiBase}/url`);
       const data = await response.json();
       if (!response.ok) { popup.close(); setError(data.error || 'Something went wrong.'); return; }
       popup.location.href = data.url;
+      // The page that sends the result back is served from the return address the server gave Google.
+      const returnAddress = new URL(data.url).searchParams.get('redirect_uri');
+      if (!returnAddress) { popup.close(); setError('Something went wrong.'); return; }
+      const callbackOrigin = new URL(returnAddress).origin;
       const onMessage = async (event: MessageEvent) => {
-        if (event.origin !== window.location.origin) return;
+        if (event.origin !== callbackOrigin) return;
         if (event.data?.type === 'oauth-error') {
           window.removeEventListener('message', onMessage);
           popup.close();
