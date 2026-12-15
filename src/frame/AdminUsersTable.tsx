@@ -5,11 +5,12 @@
 // The app supplies authFetch (adds the sign-in token) and its server routes under /api/admin/users:
 // GET (list), DELETE {email}, PUT /plan {email, plan}, PUT /protected {email, protected}.
 // Stock shadcn components of each app: Table, Input, Badge, Button, Checkbox, Select, AlertDialog, Spinner, sonner toast.
+// The Delete and Remove protection buttons are stock Buttons, not AlertDialogAction, whose props differ between the Base UI and Radix styles.
 import { useEffect, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -302,7 +303,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => { if (toUnprotect) void changeProtected(toUnprotect, false); setToUnprotect(null); }}>Remove protection</AlertDialogAction>
+            <Button type="button" variant="destructive" onClick={() => { if (toUnprotect) void changeProtected(toUnprotect, false); setToUnprotect(null); }}>Remove protection</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
@@ -317,7 +318,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
           {deleteError && <p className="text-sm text-destructive">{deleteError}</p>}
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" disabled={deleting} onClick={(e) => { e.preventDefault(); void confirmDelete(); }}>{deleting ? 'Deleting…' : 'Delete'}</AlertDialogAction>
+            <Button type="button" variant="destructive" disabled={deleting} onClick={() => void confirmDelete()}>{deleting ? 'Deleting…' : 'Delete'}</Button>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
