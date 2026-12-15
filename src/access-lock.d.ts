@@ -7,6 +7,7 @@ export type AccessServiceAnswer = {
   tier: string | null;
   subscription_tier: string | null;
   access_expires_at: string | null;
+  first_login_at?: string | null;
   days_left: number;
   stripe_checkout_enabled: boolean;
 };
@@ -27,6 +28,8 @@ export type AccessDecision = {
   daysLeft: number;
   checkoutEnabled: boolean;
   expiresAt: string | null;
+  // When the person first signed in, from the shared service (null when it could not be reached).
+  signedUpAt: string | null;
 };
 
 export declare function createAccessLock(hooks: {

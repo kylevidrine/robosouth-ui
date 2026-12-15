@@ -36,7 +36,7 @@ export function createAccessLock({ load, ask, save, onError = console.error }) {
 
   async function check(key, fresh) {
     const account = await load(key);
-    const none = { allowed: false, status: 'none', tier: null, daysLeft: 0, checkoutEnabled: false, expiresAt: null };
+    const none = { allowed: false, status: 'none', tier: null, daysLeft: 0, checkoutEnabled: false, expiresAt: null, signedUpAt: null };
     if (!account) return none;
     if (account.exempt) return { allowed: true, status: 'paid', tier: account.tier ?? null, daysLeft: 0, checkoutEnabled: false, expiresAt: null };
     if (account.paid) return { allowed: true, status: 'paid', tier: account.tier ?? null, daysLeft: 0, checkoutEnabled: false, expiresAt: null };
@@ -59,11 +59,12 @@ export function createAccessLock({ load, ask, save, onError = console.error }) {
         daysLeft: answer.days_left || 0,
         checkoutEnabled: Boolean(answer.stripe_checkout_enabled),
         expiresAt: answer.access_expires_at || null,
+        signedUpAt: answer.first_login_at || null,
       };
     }
 
     // No answer from the service: the last one saved on the account is used.
-    const base = { tier: null, checkoutEnabled: true, expiresAt: account.savedExpiresAt || null };
+    const base = { tier: null, checkoutEnabled: true, expiresAt: account.savedExpiresAt || null, signedUpAt: null };
     if (!account.savedState) return { ...base, allowed: true, status: 'free', daysLeft: 0 };
     if (account.savedState === 'paid') return { ...base, allowed: true, status: 'paid', daysLeft: 0 };
     const left = (Date.parse(account.savedExpiresAt || '') || 0) - Date.now();

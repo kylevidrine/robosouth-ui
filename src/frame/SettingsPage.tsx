@@ -35,6 +35,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog';
 import { DELETE_WORDING } from './deleteWording';
+import { SubscriptionCard } from './SubscriptionCard';
 
 interface SettingsPageProps {
   name: string;
@@ -129,19 +130,9 @@ export function SettingsPage({
         </CardContent>
       </Card>
       {plan !== undefined && (
-        <Card className="w-full">
-          <CardHeader>
-            <CardTitle>{subscriptionTitle}</CardTitle>
-            <CardDescription>{subscriptionDescription}</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <div className="flex flex-col gap-1">
-              <Label>{planLabel}</Label>
-              <p className="text-sm">{plan}</p>
-            </div>
-            {planActions}
-          </CardContent>
-        </Card>
+        <SubscriptionCard plan={plan ?? ''} subscriptionTitle={subscriptionTitle} subscriptionDescription={subscriptionDescription} planLabel={planLabel}>
+          {planActions}
+        </SubscriptionCard>
       )}
       {children}
       <Card className="w-full">
