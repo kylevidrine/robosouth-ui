@@ -19,7 +19,7 @@
     "./site-theme.css": "./src/site-theme.css",
     "./site-colors.css": "./src/site-colors.css",
     "./admin": "./src/admin.ts",
-    "./subscription": "./src/subscription.ts",
+    "./settings": "./src/settings.ts",
     "./special-delete": "./src/special-delete.ts",
     "./media": {
       "types": "./src/media.d.ts",

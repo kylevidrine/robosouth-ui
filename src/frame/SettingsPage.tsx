@@ -12,7 +12,9 @@
 // with a labeled Plan line in the same style as Name and Email; without plan the card is not rendered. Optional planActions
 // (for example a Manage subscription button) renders inside that card under the plan line. Wording props: subscriptionTitle,
 // subscriptionDescription, planLabel.
-// Optional children: extra cards rendered between the Subscription card and the Delete my account card.
+// Optional children: extra cards rendered between the Subscription card and the Delete my account card, set off from the shared
+// top part by a thin stock Separator line (shown only when children are passed).
+// Radix apps import this page from @robosouth/ui/settings (Base UI apps from ./frame).
 // Links row: the last element of the centered column shows three stock link Buttons, Privacy Policy, Terms of Use and Support,
 // identical in every app (hideTerms leaves
 // Terms of Use out for an app that has no Terms page yet, so there is never a dead link). They go to privacyHref, termsHref and supportHref (defaults /privacy, /terms, /support) by setting
@@ -24,6 +26,7 @@ import { useState, type ReactNode } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
+import { Separator } from '@/components/ui/separator';
 import { Label } from '@/components/ui/label';
 import {
   AlertDialog,
@@ -50,6 +53,11 @@ interface SettingsPageProps {
   subscriptionTitle?: string;
   subscriptionDescription?: string;
   planLabel?: string;
+  // Optional: when access started and when it ends (shown as Signed up and Expires in the Subscription card), and the time zone
+  // they are shown in (without it the viewer's own zone is used). Apps that show their own dates inside planActions leave these out.
+  signedUpAt?: string | null;
+  expiresAt?: string | null;
+  timeZone?: string;
   title?: string;
   accountTitle?: string;
   accountDescription?: string;
@@ -75,6 +83,9 @@ export function SettingsPage({
   subscriptionTitle = 'Subscription',
   subscriptionDescription = 'Your plan.',
   planLabel = 'Plan',
+  signedUpAt,
+  expiresAt,
+  timeZone,
   title = 'Settings',
   accountTitle = 'Account',
   accountDescription = 'The account you are signed in with.',
@@ -130,10 +141,11 @@ export function SettingsPage({
         </CardContent>
       </Card>
       {plan !== undefined && (
-        <SubscriptionCard plan={plan ?? ''} subscriptionTitle={subscriptionTitle} subscriptionDescription={subscriptionDescription} planLabel={planLabel}>
+        <SubscriptionCard plan={plan ?? ''} signedUpAt={signedUpAt} expiresAt={expiresAt} timeZone={timeZone} subscriptionTitle={subscriptionTitle} subscriptionDescription={subscriptionDescription} planLabel={planLabel}>
           {planActions}
         </SubscriptionCard>
       )}
+      {children && <Separator />}
       {children}
       <Card className="w-full">
         <CardHeader>
