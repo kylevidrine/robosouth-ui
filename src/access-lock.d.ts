@@ -38,3 +38,15 @@ export declare function createAccessLock(hooks: {
   accessFor: (key: string, options?: { fresh?: boolean }) => Promise<AccessDecision>;
   forget: (key: string) => void;
 };
+
+export type AccessNotice = { id: string; title: string; message: string };
+export declare function buildAccessNotices(args: {
+  decision: { status: string; daysLeft: number };
+  welcomed: boolean;
+  dismissedAnnouncements: string;
+  loadNotifications: () => Promise<{ notifications: AccessNotice[] }>;
+  loadAnnouncement: () => Promise<{ announcement: AccessNotice | null }>;
+  onError?: (...args: unknown[]) => void;
+}): Promise<AccessNotice[]>;
+export declare function closeNoticeId(raw: unknown): { kind: 'welcome' | 'notification' | 'announcement'; id: string } | null;
+export declare function withDismissedAnnouncement(list: unknown, id: string): string;

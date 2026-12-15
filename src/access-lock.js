@@ -83,3 +83,42 @@ export function createAccessLock({ load, ask, save, onError = console.error }) {
 
   return { accessFor, forget: (key) => { pending.delete(key); } };
 }
+
+// The pop-ups a person sees on sign-in, built the same way in every app: the one-time welcome while free access has days
+// left, the shared service's notifications for the person, and the active announcement (until dismissed).
+//   decision      the result of accessFor (status, daysLeft)
+//   welcomed      true once the welcome was closed
+//   dismissedAnnouncements   comma separated ids of announcements the person closed
+//   loadNotifications() -> { notifications: [{ id, title, message }] }   loadAnnouncement() -> { announcement: {...} | null }
+// Ids are "welcome", "notification:<id>" and "announcement:<id>"; closeNoticeId splits one back for the dismiss route.
+export async function buildAccessNotices({ decision, welcomed, dismissedAnnouncements, loadNotifications, loadAnnouncement, onError = console.error }) {
+  const notices = [];
+  if (decision.status === 'free' && decision.daysLeft > 0 && !welcomed) {
+    notices.push({ id: 'welcome', title: 'Welcome!', message: `You have ${decision.daysLeft} ${decision.daysLeft === 1 ? 'day' : 'days'} of full access.` });
+  }
+  try {
+    const [{ notifications }, { announcement }] = await Promise.all([loadNotifications(), loadAnnouncement()]);
+    for (const n of notifications) notices.push({ id: `notification:${n.id}`, title: n.title, message: n.message });
+    const seen = String(dismissedAnnouncements || '').split(',');
+    if (announcement && !seen.includes(announcement.id)) notices.push({ id: `announcement:${announcement.id}`, title: announcement.title, message: announcement.message });
+  } catch (e) {
+    onError('Could not load notifications:', e?.message || e);
+  }
+  return notices;
+}
+
+// Splits a notice id from the dismiss call: { kind: 'welcome' | 'notification' | 'announcement', id }, or null when the id
+// is not one a person can close (an announcement id must be a 15 character record id).
+export function closeNoticeId(raw) {
+  const [kind, id = ''] = String(raw || '').split(':');
+  if (kind === 'welcome') return { kind, id: '' };
+  if (kind === 'notification' && id) return { kind, id };
+  if (kind === 'announcement' && /^[a-z0-9]{15}$/.test(id)) return { kind, id };
+  return null;
+}
+
+// Adds an announcement id to the comma separated list of closed ones (the last 100 are kept).
+export function withDismissedAnnouncement(list, id) {
+  const seen = String(list || '').split(',').filter((x) => x && x !== id);
+  return [...seen, id].slice(-100).join(',');
+}
