@@ -75,9 +75,7 @@ interface AdminConsoleProps {
   children?: ReactNode | ((ctx: { authFetch: (input: string, init?: RequestInit) => Promise<Response> }) => ReactNode);
   // Where the extra cards go: 'above' the Users list (default, how every app works today) or 'below' it.
   childrenPosition?: 'above' | 'below';
-  // Further lists shown under the main list (for example the people behind the companies). Each one has its own server address (apiPath) and its own options.
-  extraTables?: AdminTableOptions[];
-  // Replaces the stacked layout: receives the lists (main first, then extraTables) and the extra cards and returns the page body,
+  // Replaces the stacked layout: receives the list and the extra cards and returns the page body,
   // for example tabs (see @robosouth/ui/admin-tabs). Default: lists and cards stacked as always.
   renderBody?: (parts: { tables: ReactNode[]; children: ReactNode }) => ReactNode;
 }
@@ -103,7 +101,7 @@ function consoleTheme(auth?: AdminAuthLook): React.CSSProperties | undefined {
 
 type Me = { email: string; name: string; picture: string } | null;
 
-export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', apiBase = '/api/auth', serverUrl = '', table, children, childrenPosition = 'above', extraTables, renderBody }: AdminConsoleProps) {
+export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', apiBase = '/api/auth', serverUrl = '', table, children, childrenPosition = 'above', renderBody }: AdminConsoleProps) {
   const [ready, setReady] = useState(false);
   const [user, setUser] = useState<Me>(null);
   const [isAdmin, setIsAdmin] = useState(false);
@@ -297,7 +295,6 @@ export function AdminConsole({ appName, tokenKey, logo, auth, homeHref = '/', ap
         const cards = typeof children === 'function' ? children({ authFetch }) : children;
         const tables = [
           <AdminUsersTable key="main" authFetch={authFetch} currentEmail={user.email} options={table} />,
-          ...(extraTables ?? []).map((t) => <AdminUsersTable key={t.apiPath ?? t.title} authFetch={authFetch} currentEmail={user.email} options={t} />),
         ];
         if (renderBody) return renderBody({ tables, children: cards });
         return (
