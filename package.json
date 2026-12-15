@@ -32,6 +32,10 @@
       "types": "./src/page-access.d.ts",
       "default": "./src/page-access.js"
     },
+    "./apple": {
+      "types": "./src/apple.d.ts",
+      "default": "./src/apple.js"
+    },
     "./accounts": {
       "types": "./src/accounts.d.ts",
       "default": "./src/accounts.js"
@@ -42,6 +46,7 @@
   ],
   "peerDependencies": {
     "react": ">=18",
+    "apple-signin-auth": ">=2",
     "@stripe/connect-js": ">=3",
     "@stripe/react-connect-js": ">=3",
     "@puckeditor/core": ">=0.24",
@@ -50,6 +55,9 @@
     "@dnd-kit/utilities": ">=3"
   },
   "peerDependenciesMeta": {
+    "apple-signin-auth": {
+      "optional": true
+    },
     "@stripe/connect-js": {
       "optional": true
     },

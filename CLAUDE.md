@@ -10,7 +10,7 @@ This is a shared component library (@robosouth/ui), not an app. Several apps imp
 - In-app editing pieces live in their own entry points so apps that do not use them never need their extra components: small page helpers (client-side table, Add/Edit dialog, date picker, drop-down, cell helpers, polling, id) in src/kit (./kit); the editable grouped menu, Menu Settings page and settings store (saved through an app-supplied adapter, never the browser) in src/menu (./menu); the in-app block page builder in src/page-builder (./page-builder).
 - Export every new piece (and its exported types) from the matching index.ts.
 - Write TypeScript only: one .tsx file per piece, named after the exported component. Hooks may be .ts.
-- Only exception: src/accounts.js (with accounts.d.ts) stays plain JavaScript because app servers running in plain Node import it.
+- Only exceptions: src/accounts.js and src/apple.js (each with a .d.ts beside it) stay plain JavaScript because app servers running in plain Node import it.
 - Start each file with a header comment in the existing style: what the piece is, how it behaves on phone and desktop, and which shadcn components it uses.
 - Do not change any existing piece unless asked.
 
