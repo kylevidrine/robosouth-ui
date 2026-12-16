@@ -43,3 +43,24 @@ export function isSpecialAccount(email) {
 export function specialDeleteConfirmed(email, typed) {
   return !isSpecialAccount(email) || clean(typed) === clean(email);
 }
+
+// Deleting your own account when people can own companies (shared rule, apps without companies never use it).
+// companies: one entry per company the person belongs to: { id, name, ownerId, protected, otherMemberEmails }
+// (otherMemberEmails = the other real members, not hidden platform logins). The OWNER's delete removes the whole company,
+// whoever else is in it. A non-owner's delete removes only that person and leaves the company untouched. A protected
+// company the person owns blocks the delete (403) before anything changes, and so does a reviewer or owner login among
+// the other members (409), because the company delete would need its email typed.
+// Returns [{ company, deleteCompany }] or throws an Error with a status.
+export function planAccountDelete(userId, companies) {
+  return companies.map((company) => {
+    if (company.ownerId !== userId) return { company, deleteCompany: false };
+    if (company.protected) {
+      throw Object.assign(new Error(`${company.name} is a protected company and cannot be deleted, so your account cannot be deleted either.`), { status: 403 });
+    }
+    const special = (company.otherMemberEmails || []).find((e) => isSpecialAccount(e));
+    if (special) {
+      throw Object.assign(new Error(`${company.name} has a protected team login (${special}). Remove it from the Team page first, then delete your account.`), { status: 409 });
+    }
+    return { company, deleteCompany: true };
+  });
+}

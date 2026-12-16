@@ -3,8 +3,9 @@
 // and a separate Delete my account card with its own description and a full-width-on-phone red button. The button opens
 // a confirmation dialog before anything happens. The app does the actual deletion in onDeleteAccount (it may return a
 // promise); while that runs the confirm button shows the busy wording and the dialog stays open, and if it throws, the
-// dialog stays open with deleteError (or the thrown message) shown. The Delete card and dialog wording is FIXED in this file
-// (deleteWording.ts) and cannot be overridden, so every app shows the same words. Other wording comes from props.
+// dialog stays open with deleteError (or the thrown message) shown. The Delete card and dialog wording is FIXED in deleteWording.ts
+// so every app shows the same words; only an app with company owners passes the optional deleteHint and confirmDescription
+// (built by ownerDeleteWording). Other wording comes from props.
 // Everything sits in ONE centered column: full width with side padding on a phone, a readable width centered on desktop.
 // Optional picture: the person's photo address, shown in a stock Avatar; when it is missing or fails to load, the Avatar
 // shows the first letter of the name (or email).
@@ -71,6 +72,9 @@ interface SettingsPageProps {
   supportHref?: string;
   // The app has no Terms of Use page yet.
   hideTerms?: boolean;
+  // Optional: replace the Delete card text and the confirmation text (for an app where the person can own a company). Without them the fixed words are shown.
+  deleteHint?: string;
+  confirmDescription?: string;
 }
 
 export function SettingsPage({
@@ -95,6 +99,8 @@ export function SettingsPage({
   termsHref = '/terms',
   supportHref = '/support',
   hideTerms,
+  deleteHint,
+  confirmDescription,
 }: SettingsPageProps) {
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -150,7 +156,7 @@ export function SettingsPage({
       <Card className="w-full">
         <CardHeader>
           <CardTitle>{DELETE_WORDING.deleteLabel}</CardTitle>
-          <CardDescription>{DELETE_WORDING.deleteHint}</CardDescription>
+          <CardDescription>{deleteHint ?? DELETE_WORDING.deleteHint}</CardDescription>
         </CardHeader>
         <CardContent>
           <Button variant="destructive" className="w-full sm:w-auto" onClick={() => { setFailure(null); setOpen(true); }}>{DELETE_WORDING.deleteLabel}</Button>
@@ -165,7 +171,7 @@ export function SettingsPage({
         <AlertDialogContent>
           <AlertDialogHeader>
             <AlertDialogTitle>{DELETE_WORDING.confirmTitle}</AlertDialogTitle>
-            <AlertDialogDescription>{DELETE_WORDING.confirmDescription}</AlertDialogDescription>
+            <AlertDialogDescription>{confirmDescription ?? DELETE_WORDING.confirmDescription}</AlertDialogDescription>
           </AlertDialogHeader>
           {error && <p className="text-sm text-destructive">{error}</p>}
           <AlertDialogFooter>

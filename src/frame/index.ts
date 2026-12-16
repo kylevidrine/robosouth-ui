@@ -12,6 +12,7 @@ export { AppShell } from './AppShell';
 export { ThemeFields, ThemesPage, THEME_PRESETS, applyTheme } from './ThemeFields';
 export type { Theme } from './ThemeFields';
 export { SettingsPage } from './SettingsPage';
+export { ownerDeleteWording } from './deleteWording';
 export { SubscriptionCard, formatAccessDate } from './SubscriptionCard';
 export { LegalShell, LegalSection, LegalMail, SUPPORT_EMAIL } from './LegalShell';
 export { AdminConsole } from './AdminConsole';
