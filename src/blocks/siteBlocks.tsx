@@ -7,9 +7,10 @@
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, Directory): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, CustomForm, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, Directory): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
-// and the data for the live sections. Every block is offered on every site. Never fetches on its own.
+// and the data for the live sections. Every block is offered on every site. Never fetches on its own (the one exception is
+// CustomForm.tsx, which sends to the webhook address the owner types into the block).
 import type { ComponentType, ReactNode } from 'react';
 import type { Config } from '@puckeditor/core';
 import { imageField, type MediaLibrary } from './ImagePicker';
@@ -17,6 +18,7 @@ import { createContactFormBlock, type ContactFormProps, type ContactFormSubmit }
 import { embeddedFormBlock, type EmbeddedFormProps } from './EmbeddedForm';
 import { contactSectionBlock, type ContactSectionProps } from './ContactSection';
 import { splitSectionBlock, type SplitSectionProps } from './SplitSection';
+import { customFormBlock, type CustomFormProps } from './CustomForm';
 import { createSupportCardBlock, type SupportCardProps } from './SupportCard';
 import { createWidgetStackBlock, type WidgetStackProps } from './WidgetStack';
 import { createLinkCardsBlock, type LinkCardsProps } from './LinkCards';
@@ -73,6 +75,7 @@ export type SiteBlockProps = {
   EmbeddedForm: EmbeddedFormProps;
   ContactSection: ContactSectionProps;
   SplitSection: SplitSectionProps;
+  CustomForm: CustomFormProps;
   SupportCard: SupportCardProps;
   WidgetStack: WidgetStackProps;
   LinkCards: LinkCardsProps;
@@ -268,6 +271,7 @@ export function createSiteBlocks({
     },
     EmbeddedForm: embeddedFormBlock,
     SplitSection: splitSectionBlock,
+    CustomForm: customFormBlock,
     ContactSection: contactSectionBlock,
     Share: shareBlock,
     UpdatesLog: updatesLogBlock,

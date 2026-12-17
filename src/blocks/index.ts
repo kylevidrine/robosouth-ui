@@ -25,6 +25,7 @@ export type { ShareProps } from './Share';
 export type { UpdatesLogProps, UpdateEntry } from './UpdatesLog';
 export type { ContactSectionProps } from './ContactSection';
 export type { SplitSectionProps } from './SplitSection';
+export type { CustomFormProps, CustomFormField } from './CustomForm';
 export type { SupportCardProps } from './SupportCard';
 export type { WidgetStackProps, WidgetItem } from './WidgetStack';
 export type { LinkCardsProps, LinkCardItem } from './LinkCards';
