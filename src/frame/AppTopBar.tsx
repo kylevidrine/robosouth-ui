@@ -1,5 +1,6 @@
 // Shared top bar: the menu button (phone only) on the left, the person's avatar with the account menu on the far right.
 // The account menu shows name and email, then Themes, Settings and Sign out (same order in every app).
+// Themes and Settings are each left out when the app does not pass onThemes or onSettings.
 // Optional extraItems: more account-menu entries an app needs (for example an admin-only page), shown right after
 // Settings in the given order. Left out = the menu is exactly as before.
 // Avatar, DropdownMenu and Button are each app's own stock shadcn components.
@@ -26,8 +27,8 @@ interface AppTopBarProps {
   name: string;
   email: string;
   picture?: string;
-  onThemes: () => void;
-  onSettings: () => void;
+  onThemes?: () => void;
+  onSettings?: () => void;
   onSignOut: () => void;
   extraItems?: AccountMenuItem[];
 }
@@ -52,18 +53,22 @@ export function AppTopBar({ name, email, picture, onThemes, onSettings, onSignOu
             </DropdownMenuLabel>
           </DropdownMenuGroup>
           <DropdownMenuSeparator />
-          <DropdownMenuItem className="cursor-pointer" onClick={onThemes}>
-            <Palette /> Themes
-          </DropdownMenuItem>
-          <DropdownMenuItem className="cursor-pointer" onClick={onSettings}>
-            <Settings /> Settings
-          </DropdownMenuItem>
+          {onThemes && (
+            <DropdownMenuItem className="cursor-pointer" onClick={onThemes}>
+              <Palette /> Themes
+            </DropdownMenuItem>
+          )}
+          {onSettings && (
+            <DropdownMenuItem className="cursor-pointer" onClick={onSettings}>
+              <Settings /> Settings
+            </DropdownMenuItem>
+          )}
           {extraItems?.map(({ label, icon: Icon, onClick }) => (
             <DropdownMenuItem key={label} className="cursor-pointer" onClick={onClick}>
               <Icon /> {label}
             </DropdownMenuItem>
           ))}
-          <DropdownMenuSeparator />
+          {(onThemes || onSettings || extraItems?.length) && <DropdownMenuSeparator />}
           <DropdownMenuItem className="cursor-pointer text-destructive" onClick={onSignOut}>
             <LogOut /> Sign Out
           </DropdownMenuItem>

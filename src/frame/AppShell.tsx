@@ -2,7 +2,8 @@
 // toggle collapses it to icons), logo mark + app name at the top left, the top bar with the
 // account menu (Themes, Settings, Sign Out), and one page area. ONE set of spacing and safe-area classes lives here.
 // Props: appName; logoMark (a ReactNode, normally <AppLogoMark src=... /> or <AppLogoMark icon=... />);
-//   items (NavItem[]), activePath, onNavigate(path); user {name, email, picture?}; onThemes, onSettings, onSignOut;
+//   items (NavItem[]), activePath, onNavigate(path); user {name, email, picture?}; onSignOut;
+//   onThemes and onSettings (optional: an app without that page leaves it out and the account menu has no such entry);
 //   signedInAs (optional { name, detail }: a plain footer at the bottom of the left menu with the person's name and, under it,
 //   the company they are signed into or, when the app has no company, their email; shown in the expanded menu and the phone
 //   slide-out panel, hidden in the icon-only bar; apps that leave it out look exactly as before);
@@ -33,8 +34,8 @@ interface AppShellProps {
   activePath: string;
   onNavigate: (path: string) => void;
   user: { name: string; email: string; picture?: string };
-  onThemes: () => void;
-  onSettings: () => void;
+  onThemes?: () => void;
+  onSettings?: () => void;
   onSignOut: () => void;
   signedInAs?: { name: string; detail: string };
   lockViewport?: boolean;
