@@ -1,5 +1,5 @@
 // The website editor's home, top to bottom: one Pages box (every page as a row with View, Edit and Delete, plus the New page form),
-// then separate boxes for Left menu (only when the site passes onEditMenu), Site header & footer, Site colors, Media library (and the flyer row). Delete asks first (AlertDialog) and reports the result in a toast.
+// then separate boxes for Left menu (only when the site passes onEditMenu), Site header & footer (only when the site passes onEditSite and onViewSite), Site colors, Media library (and the flyer row). Delete asks first (AlertDialog) and reports the result in a toast.
 // An Upload flyer row opens FlyerUploadForm when the site passes onUploadFlyer; when it also passes the three flyer list
 // functions, the row has a View flyers button that opens FlyerList (every flyer, with delete).
 // Phone and desktop: one column of rows (EditorShell). Stock shadcn Card, Button, Input, AlertDialog, Dialog, Label and Sonner (Toaster).
@@ -49,12 +49,13 @@ interface EditorPageListProps {
   // Saves who can see a page; the "Who can see this" drop-downs show only when passed. Throws with a readable message.
   onChangeAccess?: (slug: string, access: PageAccess) => Promise<void>;
   onViewPage: (slug: string) => void;
-  onEditSite: () => void;
+  // The Site header & footer box is shown only when the site passes this and onViewSite.
+  onEditSite?: () => void;
   // Opens the site colors entry; the row is shown only when the site offers it.
   onEditColors?: () => void;
   // Opens the media library; the Media library row is shown only when the site offers it.
   onEditMedia?: () => void;
-  onViewSite: () => void;
+  onViewSite?: () => void;
   // Opens the messages screen; that box is shown only when the site offers it.
   onEditMessages?: () => void;
   // Opens the site's left menu screen; the Left menu box is shown only when the site offers it.
@@ -208,16 +209,18 @@ export function EditorPageList({
         </Card>
       )}
 
-      <Card>
-        <CardHeader>
-          <CardTitle>Site header &amp; footer</CardTitle>
-          <CardDescription>The site name and menu at the top of every page, and the footer credit line</CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Button variant="outline" size="sm" onClick={onViewSite}>View</Button>
-          <Button size="sm" onClick={onEditSite}>Edit</Button>
-        </CardContent>
-      </Card>
+      {onEditSite && onViewSite && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Site header &amp; footer</CardTitle>
+            <CardDescription>The site name and menu at the top of every page, and the footer credit line</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button variant="outline" size="sm" onClick={onViewSite}>View</Button>
+            <Button size="sm" onClick={onEditSite}>Edit</Button>
+          </CardContent>
+        </Card>
+      )}
 
       {features.colors && onEditColors && (
         <Card>
