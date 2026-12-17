@@ -45,6 +45,11 @@ export interface AdminTableOptions {
   plans?: string[];
   // Wording for plan values, replacing or adding to the standard labels (also for a row value that is not in plans).
   planLabels?: Record<string, string>;
+  // Leaves the Plan column out, for an app that sells nothing.
+  hidePlan?: boolean;
+  // More rows whose Delete button is disabled, besides protected accounts and the signed-in admin (the app's server must
+  // refuse these as well).
+  deleteLocked?: (row: AdminUserRow) => boolean;
   // A Clear button per row that removes the person's free access record (DELETE /api/admin/access-records {email}),
   // disabled unless row.has_access_record is true. A row with deleted: true is a record whose account is gone: its plan
   // reads Deleted and it has only the Clear button.
@@ -80,7 +85,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
   const planLabel: Record<string, string> = { ...PLAN_LABEL, ...options.planLabels };
   const extraColumns = options.extraColumns ?? [];
   const flags = options.flags ?? [];
-  const colCount = 8 + extraColumns.length + flags.length + (options.clearAccess ? 1 : 0);
+  const colCount = (options.hidePlan ? 7 : 8) + extraColumns.length + flags.length + (options.clearAccess ? 1 : 0);
   const [rows, setRows] = useState<AdminUserRow[] | null>(null);
   const [error, setError] = useState('');
   const [search, setSearch] = useState('');
@@ -207,7 +212,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
   if (!rows) return <div className="flex h-64 items-center justify-center"><Spinner className="size-8" /></div>;
 
   const visible = filtered.slice((page - 1) * pageSize, page * pageSize);
-  const locked = (r: AdminUserRow) => r.protected || r.email.toLowerCase() === currentEmail.toLowerCase();
+  const locked = (r: AdminUserRow) => r.protected || r.email.toLowerCase() === currentEmail.toLowerCase() || options.deleteLocked?.(r) === true;
 
   return (
     <div className="flex-1 overflow-y-auto p-4">
@@ -230,7 +235,7 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
                 <TableHead className="max-md:hidden">{options.methodHeader ?? 'Method'}</TableHead>
-                <TableHead>Plan</TableHead>
+                {!options.hidePlan && <TableHead>Plan</TableHead>}
                 <TableHead>Signed up</TableHead>
                 <TableHead>Last sign-in</TableHead>
                 {extraColumns.map((c) => <TableHead key={c.header} className={c.className}>{c.header}</TableHead>)}
@@ -248,16 +253,18 @@ export function AdminUsersTable({ authFetch, currentEmail, options = {} }: Admin
                   <TableCell className="whitespace-normal">{r.name || '-'}</TableCell>
                   <TableCell className="whitespace-normal break-all">{r.email}{options.emailNote?.(r)}</TableCell>
                   <TableCell className="max-md:hidden"><div className="flex gap-1">{r.methods.map((m) => <Badge key={m} variant="outline">{m}</Badge>)}</div></TableCell>
-                  <TableCell>
-                    {r.deleted ? 'Deleted' : (
-                    <Select value={r.plan || planKeys[0]} onValueChange={(v) => void changePlan(r, v as string)}>
-                      <SelectTrigger size="sm" className="w-28" aria-label={`Plan for ${r.name || r.email}`}><SelectValue>{planLabel[r.plan || planKeys[0]]}</SelectValue></SelectTrigger>
-                      <SelectContent>
-                        {planKeys.map((value) => <SelectItem key={value} value={value}>{planLabel[value]}</SelectItem>)}
-                      </SelectContent>
-                    </Select>
-                    )}
-                  </TableCell>
+                  {!options.hidePlan && (
+                    <TableCell>
+                      {r.deleted ? 'Deleted' : (
+                      <Select value={r.plan || planKeys[0]} onValueChange={(v) => void changePlan(r, v as string)}>
+                        <SelectTrigger size="sm" className="w-28" aria-label={`Plan for ${r.name || r.email}`}><SelectValue>{planLabel[r.plan || planKeys[0]]}</SelectValue></SelectTrigger>
+                        <SelectContent>
+                          {planKeys.map((value) => <SelectItem key={value} value={value}>{planLabel[value]}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                      )}
+                    </TableCell>
+                  )}
                   <TableCell>{when(r.signed_up)}</TableCell>
                   <TableCell>{when(r.last_sign_in)}</TableCell>
                   {extraColumns.map((c) => <TableCell key={c.header} className={c.className}>{c.render(r)}</TableCell>)}
