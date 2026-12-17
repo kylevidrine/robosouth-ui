@@ -3,6 +3,7 @@
 // account menu (Themes, Settings, Sign Out), and one page area. ONE set of spacing and safe-area classes lives here.
 // Props: appName; logoMark (a ReactNode, normally <AppLogoMark src=... /> or <AppLogoMark icon=... />);
 //   items (NavItem[]), activePath, onNavigate(path); user {name, email, picture?}; onSignOut;
+//   title (optional: the app name on the left of the top bar, phone width only);
 //   onThemes and onSettings (optional: an app without that page leaves it out and the account menu has no such entry);
 //   signedInAs (optional { name, detail }: a plain footer at the bottom of the left menu with the person's name and, under it,
 //   the company they are signed into or, when the app has no company, their email; shown in the expanded menu and the phone
@@ -28,6 +29,7 @@ import { MobileIconStrip } from './MobileIconStrip';
 const isActivePath = (item: string, current: string) => (item === '/' ? current === '/' : current === item || current.startsWith(item + '/'));
 
 interface AppShellProps {
+  title?: string;
   appName: string;
   logoMark: ReactNode;
   items: NavItem[];
@@ -47,7 +49,7 @@ interface AppShellProps {
   children: ReactNode;
 }
 
-export function AppShell({ appName, logoMark, items, activePath, onNavigate, user, onThemes, onSettings, onSignOut, signedInAs, lockViewport, sidebar, sidebarOpen, onSidebarOpenChange, sidebarWidth, accountMenuItems, children }: AppShellProps) {
+export function AppShell({ title, appName, logoMark, items, activePath, onNavigate, user, onThemes, onSettings, onSignOut, signedInAs, lockViewport, sidebar, sidebarOpen, onSidebarOpenChange, sidebarWidth, accountMenuItems, children }: AppShellProps) {
   const style: CSSProperties | undefined =
     lockViewport || sidebarWidth
       ? {
@@ -71,7 +73,7 @@ export function AppShell({ appName, logoMark, items, activePath, onNavigate, use
         </>
       )}
       <SidebarInset className="h-dvh min-h-0 overflow-hidden pb-[env(safe-area-inset-bottom)] pr-[env(safe-area-inset-right)] pt-[env(safe-area-inset-top)] max-md:pl-[calc(3.5rem+env(safe-area-inset-left))]">
-        <AppTopBar name={user.name} email={user.email} picture={user.picture} onThemes={onThemes} onSettings={onSettings} onSignOut={onSignOut} extraItems={accountMenuItems} />
+        <AppTopBar title={title} name={user.name} email={user.email} picture={user.picture} onThemes={onThemes} onSettings={onSettings} onSignOut={onSignOut} extraItems={accountMenuItems} />
         <div className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain">{children}</div>
       </SidebarInset>
     </AppSidebarProvider>

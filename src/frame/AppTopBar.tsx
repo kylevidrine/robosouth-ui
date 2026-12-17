@@ -24,6 +24,8 @@ export interface AccountMenuItem {
 }
 
 interface AppTopBarProps {
+  // Optional app name on the left of the bar, shown at phone width only (on desktop the side menu already shows it).
+  title?: string;
   name: string;
   email: string;
   picture?: string;
@@ -35,9 +37,10 @@ interface AppTopBarProps {
 
 const initials = (name: string) => name.split(' ').filter(Boolean).map((w) => w[0]).slice(0, 2).join('').toUpperCase();
 
-export function AppTopBar({ name, email, picture, onThemes, onSettings, onSignOut, extraItems }: AppTopBarProps) {
+export function AppTopBar({ title, name, email, picture, onThemes, onSettings, onSignOut, extraItems }: AppTopBarProps) {
   return (
     <header className="sticky top-0 z-20 flex h-16 shrink-0 items-center justify-end border-b bg-background px-4 md:px-6">
+      {title && <span className="mr-auto min-w-0 truncate pr-3 font-semibold md:hidden">{title}</span>}
       <DropdownMenu>
         <DropdownMenuTrigger className="rounded-full focus:outline-hidden" aria-label="Account menu">
           <Avatar className="cursor-pointer">
