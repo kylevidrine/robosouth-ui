@@ -1,4 +1,5 @@
 // Review the clips cut from a video: play, keep or discard, give a title. Search box and pager.
+// With toReviewOnly, only clips still undecided are listed (marking one takes it off the list) and the count shows how many are left.
 // The app owns the data: it passes the clips (with addresses the browser can play) and saves changes in onSave.
 // Stock shadcn components: Badge, Button, Card, Dialog, Input, Select, Pagination.
 import { useState } from 'react';
@@ -25,24 +26,26 @@ export type ReviewClip = {
 };
 export type ClipChange = Partial<Pick<ReviewClip, 'keep' | 'title'>>;
 
-export function ClipList({ clips, onSave, emptyText = 'No clips yet.' }: { clips: ReviewClip[]; onSave: (id: string, change: ClipChange) => Promise<void> | void; emptyText?: string }) {
+export function ClipList({ clips, onSave, emptyText = 'No clips yet.', toReviewOnly = false }: { toReviewOnly?: boolean; clips: ReviewClip[]; onSave: (id: string, change: ClipChange) => Promise<void> | void; emptyText?: string }) {
   const [query, setQuery] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
   const [playing, setPlaying] = useState<ReviewClip | null>(null);
   const q = query.trim().toLowerCase();
-  const found = q ? clips.filter((c) => `clip ${c.number} ${c.title} ${c.keep}`.toLowerCase().includes(q)) : clips;
+  const listed = toReviewOnly ? clips.filter((c) => c.keep === 'undecided') : clips;
+  const found = q ? listed.filter((c) => `clip ${c.number} ${c.title} ${c.keep}`.toLowerCase().includes(q)) : listed;
   const current = Math.min(page, Math.max(1, Math.ceil(found.length / pageSize)));
   const shown = found.slice((current - 1) * pageSize, current * pageSize);
   const reviewed = clips.filter((c) => c.keep !== 'undecided').length;
 
   if (clips.length === 0) return <p className="text-sm text-muted-foreground">{emptyText}</p>;
+  if (listed.length === 0) return <p className="text-sm text-muted-foreground">All clips reviewed.</p>;
 
   return (
     <div className="flex flex-col gap-3">
       <div className="flex flex-wrap items-center gap-2">
         <Input className="max-w-sm" value={query} onChange={(e) => { setQuery(e.target.value); setPage(1); }} placeholder="Search clips…" />
-        <Badge variant="secondary">{reviewed} of {clips.length} reviewed</Badge>
+        <Badge variant="secondary">{toReviewOnly ? `${listed.length} left to review` : `${reviewed} of ${clips.length} reviewed`}</Badge>
       </div>
       {found.length === 0 && <p className="text-sm text-muted-foreground">Nothing matches that search.</p>}
       <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
