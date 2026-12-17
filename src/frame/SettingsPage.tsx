@@ -20,6 +20,7 @@
 // identical in every app (hideTerms leaves
 // Terms of Use out for an app that has no Terms page yet, so there is never a dead link). They go to privacyHref, termsHref and supportHref (defaults /privacy, /terms, /support) by setting
 // window.location.href, so any router works. Apps cannot change the labels or hide the other links.
+// Optional version: the app's version number, small muted text centered under the links.
 // The confirm button is a stock Button with variant="destructive" (not AlertDialogAction, whose props differ between the
 // Base UI and Radix shadcn styles), so it type-checks and shows the theme's red in both styles.
 // Stock shadcn components: Card, Button, Label, AlertDialog, Avatar (apps without it: npx shadcn@latest add avatar).
@@ -72,6 +73,8 @@ interface SettingsPageProps {
   supportHref?: string;
   // The app has no Terms of Use page yet.
   hideTerms?: boolean;
+  // Optional version number shown at the bottom of the page.
+  version?: string;
   // Optional: replace the Delete card text and the confirmation text (for an app where the person can own a company). Without them the fixed words are shown.
   deleteHint?: string;
   confirmDescription?: string;
@@ -99,6 +102,7 @@ export function SettingsPage({
   termsHref = '/terms',
   supportHref = '/support',
   hideTerms,
+  version,
   deleteHint,
   confirmDescription,
 }: SettingsPageProps) {
@@ -167,6 +171,7 @@ export function SettingsPage({
         {!hideTerms && <Button type="button" variant="link" size="sm" onClick={() => { window.location.href = termsHref; }}>Terms of Use</Button>}
         <Button type="button" variant="link" size="sm" onClick={() => { window.location.href = supportHref; }}>Support</Button>
       </div>
+      {version && <p className="text-center text-xs text-muted-foreground">{version}</p>}
       <AlertDialog open={open} onOpenChange={(o) => { if (!busy) setOpen(o); }}>
         <AlertDialogContent>
           <AlertDialogHeader>
