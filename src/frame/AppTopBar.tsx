@@ -68,7 +68,7 @@ export function AppTopBar({ name, email, picture, onThemes, onSettings, onSignOu
               <Icon /> {label}
             </DropdownMenuItem>
           ))}
-          {(onThemes || onSettings || extraItems?.length) && <DropdownMenuSeparator />}
+          {(onThemes || onSettings || !!extraItems?.length) && <DropdownMenuSeparator />}
           <DropdownMenuItem className="cursor-pointer text-destructive" onClick={onSignOut}>
             <LogOut /> Sign Out
           </DropdownMenuItem>
