@@ -60,6 +60,9 @@ interface EditorPageListProps {
   onEditMessages?: () => void;
   // Opens the site's left menu screen; the Left menu box is shown only when the site offers it.
   onEditMenu?: () => void;
+  // Opens the site's Payments screen (and Sales tax screen when onOpenSalesTax is also passed); the Payments box is shown only when the site offers it.
+  onOpenPayments?: () => void;
+  onOpenSalesTax?: () => void;
   // Saves an uploaded flyer on the site's server; the Upload flyer row is shown only when the site offers it.
   onUploadFlyer?: (flyer: FlyerUpload) => Promise<void>;
   // The flyer list (View flyers button) is shown only when the site passes all three of these.
@@ -71,7 +74,7 @@ interface EditorPageListProps {
 }
 
 export function EditorPageList({
-  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditMessages, onEditMenu, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage, onChangeAccess,
+  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditMessages, onEditMenu, onOpenPayments, onOpenSalesTax, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage, onChangeAccess,
 }: EditorPageListProps) {
   const [newAccess, setNewAccess] = useState<PageAccess>('everyone');
   const [savingAccess, setSavingAccess] = useState<string | null>(null);
@@ -205,6 +208,19 @@ export function EditorPageList({
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             <Button size="sm" onClick={onEditMenu}>Edit</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {onOpenPayments && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Payments</CardTitle>
+            <CardDescription>Connect Stripe or Square to take payments, and see your balance and recent payments</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={onOpenPayments}>Open</Button>
+            {onOpenSalesTax && <Button size="sm" variant="outline" onClick={onOpenSalesTax}>Sales tax</Button>}
           </CardContent>
         </Card>
       )}
