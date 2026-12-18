@@ -55,6 +55,8 @@ interface EditorPageListProps {
   onEditColors?: () => void;
   // Opens the media library; the Media library row is shown only when the site offers it.
   onEditMedia?: () => void;
+  // Opens the products screen; the Products box is shown only when the site offers it (shop websites).
+  onEditProducts?: () => void;
   onViewSite?: () => void;
   // Opens the messages screen; that box is shown only when the site offers it.
   onEditMessages?: () => void;
@@ -74,7 +76,7 @@ interface EditorPageListProps {
 }
 
 export function EditorPageList({
-  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditMessages, onEditMenu, onOpenPayments, onOpenSalesTax, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage, onChangeAccess,
+  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditProducts, onEditMessages, onEditMenu, onOpenPayments, onOpenSalesTax, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage, onChangeAccess,
 }: EditorPageListProps) {
   const [newAccess, setNewAccess] = useState<PageAccess>('everyone');
   const [savingAccess, setSavingAccess] = useState<string | null>(null);
@@ -208,6 +210,18 @@ export function EditorPageList({
           </CardHeader>
           <CardContent className="flex flex-wrap gap-2">
             <Button size="sm" onClick={onEditMenu}>Edit</Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {onEditProducts && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Products</CardTitle>
+            <CardDescription>Add, change, hide and delete the products your shop sells</CardDescription>
+          </CardHeader>
+          <CardContent className="flex flex-wrap gap-2">
+            <Button size="sm" onClick={onEditProducts}>Edit</Button>
           </CardContent>
         </Card>
       )}

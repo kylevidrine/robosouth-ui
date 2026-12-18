@@ -11,3 +11,5 @@ export { MediaLibraryEditor } from './MediaLibraryEditor';
 export { TablePager } from '../frame/TablePager';
 export { FlyerList } from './FlyerList';
 export type { FlyerSummary } from './FlyerList';
+export { ProductsEditor } from './ProductsEditor';
+export type { ProductItem, ProductInput, ProductsAdapter } from './ProductsEditor';
