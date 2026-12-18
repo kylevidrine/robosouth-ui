@@ -101,7 +101,7 @@ function ChooseService({ status, busy, onChoose }: { status: PaymentsStatus; bus
   );
 }
 
-function RecentPayments({ summary }: { summary: PaymentsSummary }) {
+export function RecentPayments({ summary }: { summary: PaymentsSummary }) {
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
@@ -174,8 +174,8 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
     api.getStripeConfig().then((c) => setPublishableKey(c.publishableKey)).catch((e) => setError(message(e, 'Could not load Stripe.')));
   }, [api, provider, status?.paused, publishableKey]);
 
-  // Square: recent payments once connected (Stripe shows its own balance and payouts screens).
-  const ready = provider === 'square' && Boolean(status?.square?.connected);
+  // Recent payments once an account is connected (Stripe also shows its own balance and payouts screens above them).
+  const ready = (provider === 'square' && Boolean(status?.square?.connected)) || (provider === 'stripe' && Boolean(status?.stripe?.hasAccount));
   useEffect(() => {
     if (!ready) return;
     api.getSummary().then(setSummary).catch((e) => setError(message(e, 'Could not load your payments.')));
@@ -235,6 +235,12 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
               chargesEnabled={stripeDone}
               onExit={() => void refresh()}
             />
+          )}
+          {summary && ready && !status.paused && (
+            <Card>
+              <CardHeader><CardTitle>Recent payments</CardTitle></CardHeader>
+              <CardContent><RecentPayments summary={summary} /></CardContent>
+            </Card>
           )}
           {!sharedTest && !hasAccount && (
             <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setChanging(true)}>Change payment service</Button>
