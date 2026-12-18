@@ -58,13 +58,8 @@ export function PaymentSettingsCard({ api, onOpenPayments }: { api: PaymentsApi;
         {provider && !sharedTest && options.length > 1 && (
           <div className="space-y-1.5">
             <Label htmlFor="payment-provider">Payment provider</Label>
-            <Select
-              items={options.map((p) => ({ value: p, label: NAMES[p] }))}
-              value={provider}
-              onValueChange={(v) => void change(v as PaymentProvider)}
-              disabled={busy}
-            >
-              <SelectTrigger id="payment-provider" className="w-full sm:w-72"><SelectValue /></SelectTrigger>
+            <Select defaultValue={provider} onValueChange={(v) => void change(v as PaymentProvider)} disabled={busy}>
+              <SelectTrigger id="payment-provider" className="w-full sm:w-72"><SelectValue>{NAMES[provider]}</SelectValue></SelectTrigger>
               <SelectContent>{options.map((p) => <SelectItem key={p} value={p}>{NAMES[p]}</SelectItem>)}</SelectContent>
             </Select>
           </div>

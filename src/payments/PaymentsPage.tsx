@@ -75,24 +75,15 @@ function ChooseService({ status, busy, onChoose }: { status: PaymentsStatus; bus
     <div className="space-y-4">
       <div className="space-y-1.5">
         <Label htmlFor="payments-service">How do you want to take card payments?</Label>
-        <Select
-          items={providers.map((p) => ({ value: p, label: NAMES[p] }))}
-          value={provider || null}
-          onValueChange={(v) => { setProvider(v as PaymentProvider); setMode(''); }}
-        >
-          <SelectTrigger id="payments-service" className="w-full sm:w-72"><SelectValue placeholder="Choose a payment service" /></SelectTrigger>
+        <Select onValueChange={(v) => { setProvider(v as PaymentProvider); setMode(''); }}>
+          <SelectTrigger id="payments-service" className="w-full sm:w-72"><SelectValue placeholder="Choose a payment service">{provider ? NAMES[provider] : undefined}</SelectValue></SelectTrigger>
           <SelectContent>{providers.map((p) => <SelectItem key={p} value={p}>{NAMES[p]}</SelectItem>)}</SelectContent>
         </Select>
       </div>
       <div className="space-y-1.5">
         <Label htmlFor="payments-mode">Do you want to try it first?</Label>
-        <Select
-          items={modes.map((m) => ({ value: m, label: MODE_LABEL[m] }))}
-          value={mode || null}
-          onValueChange={(v) => setMode(v as PaymentMode)}
-          disabled={!provider}
-        >
-          <SelectTrigger id="payments-mode" className="w-full sm:w-72"><SelectValue placeholder="Choose test or live" /></SelectTrigger>
+        <Select key={provider || 'none'} onValueChange={(v) => setMode(v as PaymentMode)} disabled={!provider}>
+          <SelectTrigger id="payments-mode" className="w-full sm:w-72"><SelectValue placeholder="Choose test or live">{mode ? MODE_LABEL[mode] : undefined}</SelectValue></SelectTrigger>
           <SelectContent>{modes.map((m) => <SelectItem key={m} value={m}>{MODE_LABEL[m]}</SelectItem>)}</SelectContent>
         </Select>
       </div>
@@ -313,7 +304,7 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
           </AlertDialogHeader>
           <AlertDialogFooter>
             <AlertDialogCancel>Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => { setConfirmSquare(false); void run(async () => { await api.disconnectSquare(); await refresh(); }, 'Could not remove the Square connection.'); }}>Remove</AlertDialogAction>
+            <AlertDialogAction className="bg-destructive text-destructive-foreground hover:bg-destructive/90" onClick={() => { setConfirmSquare(false); void run(async () => { await api.disconnectSquare(); await refresh(); }, 'Could not remove the Square connection.'); }}>Remove</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
