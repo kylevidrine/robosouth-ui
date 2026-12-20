@@ -19,7 +19,7 @@ export type SiteThemeValues = {
 type Key = keyof SiteThemeValues;
 
 // Every saved setting, the CSS variable it sets, and how it is edited.
-const FIELDS: { key: Key; cssVar: string; label: string; kind: 'color' | 'text' }[] = [
+const FIELDS: { key: Key; cssVar: string; label: string; kind: 'color' | 'text'; glow?: string }[] = [
   { key: 'primaryColor', cssVar: '--theme-primary', label: 'Main color (headings, buttons, highlights)', kind: 'color' },
   { key: 'secondaryColor', cssVar: '--theme-secondary', label: 'Second color', kind: 'color' },
   { key: 'accentColor', cssVar: '--theme-accent', label: 'Accent color', kind: 'color' },
@@ -30,9 +30,9 @@ const FIELDS: { key: Key; cssVar: string; label: string; kind: 'color' | 'text' 
   { key: 'mutedColor', cssVar: '--theme-muted', label: 'Softer text', kind: 'color' },
   { key: 'cardColor', cssVar: '--theme-card', label: 'Card and box background', kind: 'color' },
   { key: 'inkColor', cssVar: '--theme-ink', label: 'Dark color (form fields, text on buttons)', kind: 'color' },
-  { key: 'shadowPrimary', cssVar: '--theme-shadow-primary', label: 'Glow around main color (CSS shadow)', kind: 'text' },
-  { key: 'shadowSecondary', cssVar: '--theme-shadow-secondary', label: 'Glow around second color (CSS shadow)', kind: 'text' },
-  { key: 'gradientAccent', cssVar: '--theme-gradient-accent', label: 'Corner glow color (like rgba(255,0,0,0.3))', kind: 'text' },
+  { key: 'shadowPrimary', cssVar: '--theme-shadow-primary', label: 'Glow around main color', kind: 'color', glow: '0 0 15px -3px rgba(0, 0, 0, 0.4)' },
+  { key: 'shadowSecondary', cssVar: '--theme-shadow-secondary', label: 'Glow around second color', kind: 'color', glow: '0 0 15px -3px rgba(0, 0, 0, 0.4)' },
+  { key: 'gradientAccent', cssVar: '--theme-gradient-accent', label: 'Corner glow color', kind: 'color', glow: 'rgba(0,0,0,0.05)' },
   { key: 'fontHeader', cssVar: '--font-header', label: 'Heading font name', kind: 'text' },
   { key: 'fontBody', cssVar: '--font-sans', label: 'Body font name', kind: 'text' },
   { key: 'fontHeaderUrl', cssVar: '', label: 'Heading font stylesheet address (optional)', kind: 'text' },
@@ -105,19 +105,41 @@ export function SiteTheme({ load, values }: SiteThemeProps) {
   return <span ref={anchor} hidden />;
 }
 
-// One editor row: a color picker (stock input type=color) next to the hex text.
-function colorField(label: string): CustomField<string> {
+// The three color numbers inside rgb(...) or rgba(...); the see-through amount after them is not part of the match.
+const RGB = /(rgba?\(\s*)([\d.]+%?)(\s*[,\s]\s*)([\d.]+%?)(\s*[,\s]\s*)([\d.]+%?)/gi;
+
+// The picker's color for a saved glow; black when there is none to read.
+function glowHex(value: string) {
+  const m = new RegExp(RGB.source, 'i').exec(value);
+  if (!m) return '#000000';
+  return '#' + [m[2], m[4], m[6]].map((c) => {
+    const n = c.endsWith('%') ? parseFloat(c) * 2.55 : parseFloat(c);
+    return Math.min(255, Math.round(n) || 0).toString(16).padStart(2, '0');
+  }).join('');
+}
+
+// Puts the picked color into a saved glow, keeping its size and see-through amount. An empty or unreadable value
+// gets the default shape in the picked color.
+function recolorGlow(value: string, hex: string, fallback: string) {
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+  const base = new RegExp(RGB.source, 'i').test(value) ? value : fallback;
+  return base.replace(RGB, (_m, open: string, _r, s1: string, _g, s2: string) => `${open}${r}${s1}${g}${s2}${b}`);
+}
+
+// One editor row: a color picker (stock input type=color) next to the saved text. `glow` marks a glow setting, whose
+// saved text holds more than the color; it is the default shape used when there is nothing to recolor.
+function colorField(label: string, glow?: string): CustomField<string> {
   return {
     type: 'custom',
     label,
     render: ({ value, onChange, id }) => {
-      const hex = /^#[0-9a-fA-F]{6}$/.test(value || '') ? value : '#000000';
+      const hex = glow ? glowHex(value || '') : /^#[0-9a-fA-F]{6}$/.test(value || '') ? value : '#000000';
       return (
         <div className="flex flex-col gap-1.5">
           <label htmlFor={id} className="text-sm font-medium">{label}</label>
           <div className="flex items-center gap-2">
-            <Input type="color" className="w-12 p-1 shrink-0" aria-label={`${label} picker`} value={hex} onChange={(e) => onChange(e.target.value)} />
-            <Input id={id} value={value || ''} placeholder="#rrggbb" onChange={(e) => onChange(e.target.value)} />
+            <Input type="color" className="w-12 p-1 shrink-0" aria-label={`${label} picker`} value={hex} onChange={(e) => onChange(glow ? recolorGlow(value || '', e.target.value, glow) : e.target.value)} />
+            <Input id={id} value={value || ''} placeholder={glow ? undefined : '#rrggbb'} onChange={(e) => onChange(e.target.value)} />
           </div>
         </div>
       );
@@ -148,7 +170,7 @@ function Sample() {
 }
 
 export function createSiteThemeConfig({ Frame }: SiteThemeOptions): Config<{ Sample: Record<string, never> }, SiteThemeRootProps> {
-  const fields = Object.fromEntries(FIELDS.map((f) => [f.key, f.kind === 'color' ? colorField(f.label) : { type: 'text' as const, label: f.label }]));
+  const fields = Object.fromEntries(FIELDS.map((f) => [f.key, f.kind === 'color' ? colorField(f.label, f.glow) : { type: 'text' as const, label: f.label }]));
   return {
     root: {
       label: 'Site colors',
