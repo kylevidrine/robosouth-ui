@@ -162,7 +162,7 @@ function fontUrl(name: string) {
   return `https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}${weights}&display=swap`;
 }
 
-// Saved fonts that are not in the list, with their stylesheet address, so they stay selectable and can be picked again.
+// The fonts that were already saved, with their stylesheet address: they stay selectable and keep that exact address.
 type OwnFonts = Map<string, string>;
 
 function fontField(label: string, own: OwnFonts): CustomField<string> {
@@ -186,13 +186,17 @@ function fontField(label: string, own: OwnFonts): CustomField<string> {
   };
 }
 
-// The stylesheet address that goes with a font name: the listed one, or the one first saved with the owner's own font.
-function matchingFontUrl(own: OwnFonts, name: string | undefined, saved: string | undefined) {
-  if (!name) return saved ?? '';
-  const url = fontUrl(name) ?? own.get(name);
-  if (url !== undefined) return url;
-  own.set(name, saved ?? '');
-  return saved ?? '';
+// Follows one font setting (heading or body). The saved address is left exactly as it is until a different font is
+// picked; then the address saved with that font is used, or the list's address for it.
+function fontUrlFollower(own: OwnFonts) {
+  let current: string | undefined;
+  return (name: string | undefined, saved: string | undefined) => {
+    const picked = current !== undefined && !!name && name !== current;
+    if (name) current = name;
+    if (picked) return own.get(name!) ?? fontUrl(name!) ?? saved;
+    if (name && saved !== undefined && !own.has(name)) own.set(name, saved);
+    return saved;
+  };
 }
 
 export type SiteThemeRootProps = SiteThemeValues;
@@ -221,6 +225,8 @@ function Sample() {
 
 export function createSiteThemeConfig({ Frame, labels }: SiteThemeOptions): Config<{ Sample: Record<string, never> }, SiteThemeRootProps> {
   const ownFonts: OwnFonts = new Map();
+  const headingUrl = fontUrlFollower(ownFonts);
+  const bodyUrl = fontUrlFollower(ownFonts);
   const fields = Object.fromEntries(FIELDS.filter((f) => f.kind !== 'hidden').map((f) => {
     const label = labels?.[f.key] ?? f.label;
     return [f.key, f.kind === 'font' ? fontField(label, ownFonts) : colorField(label, f.glow)];
@@ -232,11 +238,13 @@ export function createSiteThemeConfig({ Frame, labels }: SiteThemeOptions): Conf
       // Keeps each font's stylesheet address in step with the picked font.
       resolveData: ({ props }) => {
         const theme = props as unknown as Partial<SiteThemeValues>;
+        const fontHeaderUrl = headingUrl(theme.fontHeader, theme.fontHeaderUrl);
+        const fontBodyUrl = bodyUrl(theme.fontBody, theme.fontBodyUrl);
         return {
           props: {
             ...props,
-            fontHeaderUrl: matchingFontUrl(ownFonts, theme.fontHeader, theme.fontHeaderUrl),
-            fontBodyUrl: matchingFontUrl(ownFonts, theme.fontBody, theme.fontBodyUrl),
+            ...(fontHeaderUrl !== undefined && { fontHeaderUrl }),
+            ...(fontBodyUrl !== undefined && { fontBodyUrl }),
           },
         };
       },
