@@ -152,6 +152,8 @@ export type SiteThemeRootProps = SiteThemeValues;
 export interface SiteThemeOptions {
   // The site's real page frame, drawn around the sample so the colors are seen in the site's own title bar and footer.
   Frame: ComponentType<{ theme: SiteThemeValues; children: ReactNode }>;
+  // Picker labels that say what a color controls on this site's own frame (title bar, footer and so on).
+  labels?: Partial<Record<keyof SiteThemeValues, string>>;
 }
 
 // The sample block shown in the preview: headings, text, a box and a button in the chosen colors.
@@ -169,8 +171,11 @@ function Sample() {
   );
 }
 
-export function createSiteThemeConfig({ Frame }: SiteThemeOptions): Config<{ Sample: Record<string, never> }, SiteThemeRootProps> {
-  const fields = Object.fromEntries(FIELDS.map((f) => [f.key, f.kind === 'color' ? colorField(f.label, f.glow) : { type: 'text' as const, label: f.label }]));
+export function createSiteThemeConfig({ Frame, labels }: SiteThemeOptions): Config<{ Sample: Record<string, never> }, SiteThemeRootProps> {
+  const fields = Object.fromEntries(FIELDS.map((f) => {
+    const label = labels?.[f.key] ?? f.label;
+    return [f.key, f.kind === 'color' ? colorField(label, f.glow) : { type: 'text' as const, label }];
+  }));
   return {
     root: {
       label: 'Site colors',

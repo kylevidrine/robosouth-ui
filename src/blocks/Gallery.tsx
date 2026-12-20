@@ -16,7 +16,7 @@ export type GalleryProps = { title?: string; subtitle?: string };
 const STYLES = {
   rounded: {
     bar: 'bg-brand-gold',
-    tabOn: 'bg-brand-gold text-neutral-950 border-brand-gold',
+    tabOn: 'bg-brand-gold text-theme-ink border-brand-gold',
     tabOff: 'border-stone-700 text-stone-400 hover:border-brand-gold hover:text-brand-gold',
     card: 'rounded-2xl',
     empty: 'rounded-[40px]',
@@ -75,9 +75,9 @@ function GallerySection({ title, subtitle, source }: GalleryProps & { source: Ga
       {images.length > 0 ? (
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
           {images.map((image, index) => (
-            <div key={index} className={`group relative overflow-hidden ${style.card} border border-white/5 bg-neutral-900`}>
+            <div key={index} className={`group relative overflow-hidden ${style.card} border border-white/5 bg-theme-card`}>
               <img src={image.url} alt={image.title} referrerPolicy="no-referrer" className="w-full h-auto object-cover transition-transform duration-500 group-hover:scale-105" />
-              <div className="absolute inset-0 bg-gradient-to-t from-neutral-950/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
+              <div className="absolute inset-0 bg-gradient-to-t from-theme-ink/80 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-end p-6">
                 <p className="text-stone-50 font-header text-xl uppercase tracking-widest">{image.title}</p>
               </div>
             </div>
