@@ -3,10 +3,12 @@
 // variables that every shared block reads. Contains: SiteTheme (applies the saved colors to the page it is drawn in,
 // also inside the editor's preview frame), createSiteThemeConfig (the editor entry with a color picker per color),
 // and the types. Phone and desktop: the picker rows stack in Puck's side panel. Stock shadcn Input.
+// Fonts are picked from a list (stock shadcn Select; each site installs select) that also sets the font's stylesheet address.
 // Never fetches on its own: the site passes `load`, which reads its saved colors from its own server.
 import { useEffect, useLayoutEffect, useRef, type ComponentType, type ReactNode } from 'react';
 import type { Config, CustomField } from '@puckeditor/core';
 import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export const SITE_THEME_SLUG = '_site-theme';
 
@@ -19,7 +21,7 @@ export type SiteThemeValues = {
 type Key = keyof SiteThemeValues;
 
 // Every saved setting, the CSS variable it sets, and how it is edited.
-const FIELDS: { key: Key; cssVar: string; label: string; kind: 'color' | 'text'; glow?: string }[] = [
+const FIELDS: { key: Key; cssVar: string; label: string; kind: 'color' | 'font' | 'hidden'; glow?: string }[] = [
   { key: 'primaryColor', cssVar: '--theme-primary', label: 'Main color (headings, buttons, highlights)', kind: 'color' },
   { key: 'secondaryColor', cssVar: '--theme-secondary', label: 'Second color', kind: 'color' },
   { key: 'accentColor', cssVar: '--theme-accent', label: 'Accent color', kind: 'color' },
@@ -33,10 +35,10 @@ const FIELDS: { key: Key; cssVar: string; label: string; kind: 'color' | 'text';
   { key: 'shadowPrimary', cssVar: '--theme-shadow-primary', label: 'Glow around main color', kind: 'color', glow: '0 0 15px -3px rgba(0, 0, 0, 0.4)' },
   { key: 'shadowSecondary', cssVar: '--theme-shadow-secondary', label: 'Glow around second color', kind: 'color', glow: '0 0 15px -3px rgba(0, 0, 0, 0.4)' },
   { key: 'gradientAccent', cssVar: '--theme-gradient-accent', label: 'Corner glow color', kind: 'color', glow: 'rgba(0,0,0,0.05)' },
-  { key: 'fontHeader', cssVar: '--font-header', label: 'Heading font name', kind: 'text' },
-  { key: 'fontBody', cssVar: '--font-sans', label: 'Body font name', kind: 'text' },
-  { key: 'fontHeaderUrl', cssVar: '', label: 'Heading font stylesheet address (optional)', kind: 'text' },
-  { key: 'fontBodyUrl', cssVar: '', label: 'Body font stylesheet address (optional)', kind: 'text' },
+  { key: 'fontHeader', cssVar: '--font-header', label: 'Heading font', kind: 'font' },
+  { key: 'fontBody', cssVar: '--font-sans', label: 'Body font', kind: 'font' },
+  { key: 'fontHeaderUrl', cssVar: '', label: 'Heading font stylesheet address', kind: 'hidden' },
+  { key: 'fontBodyUrl', cssVar: '', label: 'Body font stylesheet address', kind: 'hidden' },
 ];
 
 // Sets (or clears) the site colors on the document of the page that holds `anchor`: the live site, or the editor's preview frame.
@@ -147,6 +149,52 @@ function colorField(label: string, glow?: string): CustomField<string> {
   };
 }
 
+// The fonts the owner can pick (Google Fonts), each with the weights it really has.
+const FONT_WEIGHTS: Record<string, string> = {
+  Oswald: '300;400;700', Inter: '300;400;500;600;700', Montserrat: '300;400;600;700', Poppins: '300;400;600;700',
+  Raleway: '300;400;600;700', Lato: '300;400;700', Roboto: '300;400;500;700', 'Open Sans': '300;400;600;700',
+  Nunito: '300;400;600;700', 'Playfair Display': '400;600;700', Merriweather: '300;400;700', Lora: '400;700',
+  'Bebas Neue': '', Lobster: '', Pacifico: '',
+};
+function fontUrl(name: string) {
+  if (!(name in FONT_WEIGHTS)) return undefined;
+  const weights = FONT_WEIGHTS[name] ? `:wght@${FONT_WEIGHTS[name]}` : '';
+  return `https://fonts.googleapis.com/css2?family=${name.replace(/ /g, '+')}${weights}&display=swap`;
+}
+
+// Saved fonts that are not in the list, with their stylesheet address, so they stay selectable and can be picked again.
+type OwnFonts = Map<string, string>;
+
+function fontField(label: string, own: OwnFonts): CustomField<string> {
+  return {
+    type: 'custom',
+    label,
+    render: ({ value, onChange, id }) => {
+      const names = Array.from(new Set([...Object.keys(FONT_WEIGHTS), ...own.keys(), ...(value ? [value] : [])]));
+      return (
+        <div className="flex flex-col gap-1.5">
+          <label htmlFor={id} className="text-sm font-medium">{label}</label>
+          <Select value={value || ''} onValueChange={(v) => { if (v) onChange(String(v)); }}>
+            <SelectTrigger id={id} className="w-full" aria-label={label}><SelectValue placeholder="Choose a font" /></SelectTrigger>
+            <SelectContent>
+              {names.map((name) => <SelectItem key={name} value={name}>{name}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+      );
+    },
+  };
+}
+
+// The stylesheet address that goes with a font name: the listed one, or the one first saved with the owner's own font.
+function matchingFontUrl(own: OwnFonts, name: string | undefined, saved: string | undefined) {
+  if (!name) return saved ?? '';
+  const url = fontUrl(name) ?? own.get(name);
+  if (url !== undefined) return url;
+  own.set(name, saved ?? '');
+  return saved ?? '';
+}
+
 export type SiteThemeRootProps = SiteThemeValues;
 
 export interface SiteThemeOptions {
@@ -172,14 +220,26 @@ function Sample() {
 }
 
 export function createSiteThemeConfig({ Frame, labels }: SiteThemeOptions): Config<{ Sample: Record<string, never> }, SiteThemeRootProps> {
-  const fields = Object.fromEntries(FIELDS.map((f) => {
+  const ownFonts: OwnFonts = new Map();
+  const fields = Object.fromEntries(FIELDS.filter((f) => f.kind !== 'hidden').map((f) => {
     const label = labels?.[f.key] ?? f.label;
-    return [f.key, f.kind === 'color' ? colorField(label, f.glow) : { type: 'text' as const, label }];
+    return [f.key, f.kind === 'font' ? fontField(label, ownFonts) : colorField(label, f.glow)];
   }));
   return {
     root: {
       label: 'Site colors',
       fields: fields as never,
+      // Keeps each font's stylesheet address in step with the picked font.
+      resolveData: ({ props }) => {
+        const theme = props as unknown as Partial<SiteThemeValues>;
+        return {
+          props: {
+            ...props,
+            fontHeaderUrl: matchingFontUrl(ownFonts, theme.fontHeader, theme.fontHeaderUrl),
+            fontBodyUrl: matchingFontUrl(ownFonts, theme.fontBody, theme.fontBodyUrl),
+          },
+        };
+      },
       render: ({ children, puck: _puck, ...rest }) => {
         const theme = rest as unknown as SiteThemeValues;
         return <Frame theme={theme}>{children}</Frame>;
