@@ -65,7 +65,7 @@ function ItemList({ group, settings, activePage, onNavigate }: GroupedAppSidebar
 
 export function GroupedAppSidebar(props: GroupedAppSidebarProps) {
   return (
-    <Sidebar collapsible="icon">
+    <Sidebar collapsible="icon" className="pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]">
       {props.appName !== undefined && props.logoMark !== undefined && (
         <SidebarHeader>
           <SidebarMenu>
