@@ -6,16 +6,20 @@
 // Look: the website template's own look (font-header, brand-gold, theme text and card colors), like the other blocks in siteBlocks.tsx.
 import { useEffect, useState } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
-export type ShopProduct = { id: string; name: string; description: string; price: number; imageUrl: string | null };
+// choices = sizes or packs, each with its own price; colors = names only (no price). Both are optional.
+export type ShopChoice = { name: string; price: number };
+export type ShopProduct = { id: string; name: string; description: string; price: number; imageUrl: string | null; choices?: ShopChoice[]; colors?: string[] };
+export type ShopSelection = { choice?: string; color?: string };
 export type ShopViewMode = 'grid' | 'list';
 export interface ShopAdapter {
   // Active products for this site, in the owner's order.
   loadProducts: () => Promise<ShopProduct[]>;
   // The layout the owner chose in the site's Settings, or null when none is saved.
   loadViewMode: () => Promise<ShopViewMode | null>;
-  // Starts checkout for one product and returns the payment page address.
-  startCheckout: (productId: string) => Promise<string>;
+  // Starts checkout for one product (with the size or pack and the color the buyer picked, when it has them) and returns the payment page address.
+  startCheckout: (productId: string, selection?: ShopSelection) => Promise<string>;
 }
 // layout 'site' = follow the owner's Settings choice; 'grid' / 'list' = fixed by this block.
 export type ShopProps = { heading: string; layout: 'site' | ShopViewMode };
@@ -30,6 +34,7 @@ function ShopSection({ heading, layout, shop, isEditing }: ShopProps & { shop: S
   const [products, setProducts] = useState<ShopProduct[] | null>(null);
   const [siteMode, setSiteMode] = useState<ShopViewMode>('grid');
   const [buyingId, setBuyingId] = useState<string | null>(null);
+  const [picks, setPicks] = useState<Record<string, ShopSelection>>({});
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -41,10 +46,13 @@ function ShopSection({ heading, layout, shop, isEditing }: ShopProps & { shop: S
 
   const handleBuy = async (product: ShopProduct) => {
     if (isEditing) return;
+    const pick = picks[product.id] || {};
+    if (product.choices?.length && !pick.choice) return setError(`Choose a size or pack for ${product.name} first.`);
+    if (product.colors?.length && !pick.color) return setError(`Choose a color for ${product.name} first.`);
     setError(null);
     setBuyingId(product.id);
     try {
-      window.location.href = await shop.startCheckout(product.id);
+      window.location.href = await shop.startCheckout(product.id, pick);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Something went wrong starting checkout.');
       setBuyingId(null);
@@ -72,6 +80,30 @@ function ShopSection({ heading, layout, shop, isEditing }: ShopProps & { shop: S
       </div>
     );
   }
+
+  const priceOf = (product: ShopProduct) => {
+    const chosen = product.choices?.find((c) => c.name === picks[product.id]?.choice);
+    if (chosen) return `$${chosen.price.toFixed(2)}`;
+    if (product.choices?.length) return `From $${Math.min(...product.choices.map((c) => c.price)).toFixed(2)}`;
+    return `$${product.price?.toFixed(2)}`;
+  };
+
+  const pickers = (product: ShopProduct) => (product.choices?.length || product.colors?.length) ? (
+    <div className="flex flex-col sm:flex-row gap-3 mb-4">
+      {!!product.choices?.length && (
+        <Select value={picks[product.id]?.choice ?? null} onValueChange={(v) => setPicks((p) => ({ ...p, [product.id]: { ...p[product.id], choice: String(v) } }))}>
+          <SelectTrigger aria-label={`Size or pack for ${product.name}`} className="w-full sm:w-48"><SelectValue placeholder="Choose size or pack" /></SelectTrigger>
+          <SelectContent>{product.choices.map((c) => <SelectItem key={c.name} value={c.name}>{c.name} - ${c.price.toFixed(2)}</SelectItem>)}</SelectContent>
+        </Select>
+      )}
+      {!!product.colors?.length && (
+        <Select value={picks[product.id]?.color ?? null} onValueChange={(v) => setPicks((p) => ({ ...p, [product.id]: { ...p[product.id], color: String(v) } }))}>
+          <SelectTrigger aria-label={`Color for ${product.name}`} className="w-full sm:w-48"><SelectValue placeholder="Choose color" /></SelectTrigger>
+          <SelectContent>{product.colors.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}</SelectContent>
+        </Select>
+      )}
+    </div>
+  ) : null;
 
   const buyButton = (product: ShopProduct, extra: string) => (
     <button
@@ -105,8 +137,9 @@ function ShopSection({ heading, layout, shop, isEditing }: ShopProps & { shop: S
               <div className="p-6 flex flex-col flex-grow">
                 <h2 className="text-xl font-header uppercase tracking-wide text-theme-text mb-2">{product.name}</h2>
                 <p className="text-theme-muted text-sm leading-relaxed flex-grow mb-4">{product.description}</p>
+                {pickers(product)}
                 <div className="flex items-center justify-between mt-auto">
-                  <span className="text-brand-gold font-header text-2xl">${product.price?.toFixed(2)}</span>
+                  <span className="text-brand-gold font-header text-2xl">{priceOf(product)}</span>
                   {buyButton(product, '')}
                 </div>
               </div>
@@ -119,10 +152,11 @@ function ShopSection({ heading, layout, shop, isEditing }: ShopProps & { shop: S
             <div key={product.id} className="bg-theme-card/50 rounded-2xl border border-theme-text/5 p-6 flex flex-col sm:flex-row sm:items-center gap-4 sm:gap-8">
               <div className="flex-grow">
                 <h2 className="text-xl font-header uppercase tracking-wide text-theme-text mb-1">{product.name}</h2>
-                <p className="text-theme-muted text-sm leading-relaxed">{product.description}</p>
+                <p className="text-theme-muted text-sm leading-relaxed mb-3">{product.description}</p>
+                {pickers(product)}
               </div>
               <div className="flex items-center gap-6 sm:flex-shrink-0">
-                <span className="text-brand-gold font-header text-2xl whitespace-nowrap">${product.price?.toFixed(2)}</span>
+                <span className="text-brand-gold font-header text-2xl whitespace-nowrap">{priceOf(product)}</span>
                 {buyButton(product, 'whitespace-nowrap')}
               </div>
             </div>

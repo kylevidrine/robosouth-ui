@@ -1,6 +1,6 @@
 // The products screen (/edit?part=products on each shop website): the owner adds, changes, hides and deletes the products the
 // Shop block shows. A searchable list (25 per page by default, shared TablePager) where each product has its picture, name,
-// price, a shown-in-shop switch, Edit and Delete; one Add/Edit dialog (name, description, price in dollars, picture chosen or
+// price (or "From" the lowest size or pack price), a shown-in-shop switch, Edit and Delete; one Add/Edit dialog (name, description, price in dollars or a list of sizes or packs each with its own price, a list of colors, picture chosen or
 // uploaded through the shared picture picker, shown-in-shop switch, position number). Delete asks first and every result shows in a toast.
 // Phone: each product is a stacked card (picture and name on top, switch and buttons below); desktop: one row per product.
 // Takes the site's calls as a prop and never fetches on its own. Stock shadcn Card, Button, Input, Textarea, Label, Switch,
@@ -19,13 +19,21 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Toaster } from '@/components/ui/sonner';
 import { toast } from 'sonner';
 
+export interface ProductChoice {
+  name: string;
+  price: number;
+}
+
 export interface ProductItem {
   // The product's id on the site's server.
   id: string;
   name: string;
   description: string;
-  // Dollars.
+  // Dollars. With sizes or packs, the lowest of their prices.
   price: number;
+  // Sizes or packs, each with its own price in dollars (empty when the product has just one price), and colors (names only).
+  choices: ProductChoice[];
+  colors: string[];
   // The picture's id in the media library, and its full address for showing it (both null when the product has no picture).
   imageId: string | null;
   imageUrl: string | null;
@@ -39,6 +47,8 @@ export interface ProductInput {
   name: string;
   description: string;
   price: number;
+  choices: ProductChoice[];
+  colors: string[];
   imageId: string | null;
   active: boolean;
   sortOrder: number;
@@ -145,7 +155,7 @@ export function ProductsEditor({ products, onBack }: { products: ProductsAdapter
                     : <div className="flex size-14 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">No picture</div>}
                   <div className="min-w-0">
                     <p className="font-medium break-words">{p.name}</p>
-                    <p className="text-sm text-muted-foreground">{money(p.price)}</p>
+                    <p className="text-sm text-muted-foreground">{p.choices.length ? `From ${money(Math.min(...p.choices.map((c) => c.price)))}` : money(p.price)}{p.colors.length ? ` · ${p.colors.length} colors` : ''}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 sm:shrink-0">
@@ -203,6 +213,8 @@ function ProductDialog({ open, product, defaultOrder, products, onClose, onSaved
   const [name, setName] = useState(product?.name ?? '');
   const [description, setDescription] = useState(product?.description ?? '');
   const [price, setPrice] = useState(product ? String(product.price) : '');
+  const [choices, setChoices] = useState<{ name: string; price: string }[]>((product?.choices ?? []).map((c) => ({ name: c.name, price: String(c.price) })));
+  const [colors, setColors] = useState<string[]>(product?.colors ?? []);
   const [imageUrl, setImageUrl] = useState(product?.imageUrl ?? '');
   const [active, setActive] = useState(product?.active ?? true);
   const [order, setOrder] = useState(String(product?.sortOrder ?? defaultOrder));
@@ -212,7 +224,14 @@ function ProductDialog({ open, product, defaultOrder, products, onClose, onSaved
   const save = async () => {
     const trimmed = name.trim();
     if (!trimmed) return setFormError('Enter the product name.');
-    if (!PRICE.test(price.trim())) return setFormError('Enter the price in dollars, for example 12 or 12.50.');
+    const cleanChoices = choices.map((c) => ({ name: c.name.trim(), price: c.price.trim() }));
+    const cleanColors = colors.map((c) => c.trim());
+    if (cleanChoices.some((c) => !c.name || !PRICE.test(c.price) || Number(c.price) <= 0)) return setFormError('Every size or pack needs a name and a price above zero, for example 15 or 15.50.');
+    if (new Set(cleanChoices.map((c) => c.name.toLowerCase())).size !== cleanChoices.length) return setFormError('Two sizes or packs have the same name. Give each its own name.');
+    if (cleanColors.some((c) => !c)) return setFormError('Every color needs a name. Remove the empty ones.');
+    if (new Set(cleanColors.map((c) => c.toLowerCase())).size !== cleanColors.length) return setFormError('Two colors have the same name. Give each its own name.');
+    if (!cleanChoices.length && !PRICE.test(price.trim())) return setFormError('Enter the price in dollars, for example 12 or 12.50.');
+    if (cleanChoices.length && !cleanChoices.every((c) => PRICE.test(c.price))) return setFormError('Enter every price in dollars, for example 12 or 12.50.');
     if (!/^\d{1,6}$/.test(order.trim())) return setFormError('The position must be a whole number, 0 or higher.');
     setSaving(true);
     setFormError(null);
@@ -226,7 +245,9 @@ function ProductDialog({ open, product, defaultOrder, products, onClose, onSaved
           imageId = found.id;
         }
       }
-      const input: ProductInput = { name: trimmed, description: description.trim(), price: Number(price.trim()), imageId, active, sortOrder: Number(order.trim()) };
+      const typedChoices = cleanChoices.map((c) => ({ name: c.name, price: Number(c.price) }));
+      const basePrice = typedChoices.length ? Math.min(...typedChoices.map((c) => c.price)) : Number(price.trim());
+      const input: ProductInput = { name: trimmed, description: description.trim(), price: basePrice, choices: typedChoices, colors: cleanColors, imageId, active, sortOrder: Number(order.trim()) };
       if (product) await products.update(product.id, input);
       else await products.create(input);
       onSaved(!product, trimmed);
@@ -253,9 +274,34 @@ function ProductDialog({ open, product, defaultOrder, products, onClose, onSaved
             <Label htmlFor="product-description">Description</Label>
             <Textarea id="product-description" rows={4} value={description} onChange={(e) => setDescription(e.target.value)} />
           </div>
+          {choices.length === 0 && (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor="product-price">Price (dollars)</Label>
+              <Input id="product-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
+            </div>
+          )}
           <div className="flex flex-col gap-2">
-            <Label htmlFor="product-price">Price (dollars)</Label>
-            <Input id="product-price" inputMode="decimal" value={price} onChange={(e) => setPrice(e.target.value)} />
+            <Label>Sizes or packs (each with its own price)</Label>
+            <p className="text-xs text-muted-foreground">Use this for sizes, or for packs such as 2 pack and 3 pack. When you add one, the buyer picks it and the price above is not used.</p>
+            {choices.map((c, i) => (
+              <div key={i} className="flex gap-2">
+                <Input aria-label={`Size or pack ${i + 1} name`} placeholder="Name, for example Large" value={c.name} disabled={saving} onChange={(e) => setChoices((list) => list.map((x, j) => (j === i ? { ...x, name: e.target.value } : x)))} />
+                <Input aria-label={`Size or pack ${i + 1} price in dollars`} className="w-28 shrink-0" inputMode="decimal" placeholder="Price" value={c.price} disabled={saving} onChange={(e) => setChoices((list) => list.map((x, j) => (j === i ? { ...x, price: e.target.value } : x)))} />
+                <Button type="button" variant="outline" disabled={saving} aria-label={`Remove size or pack ${i + 1}`} onClick={() => setChoices((list) => list.filter((_, j) => j !== i))}>Remove</Button>
+              </div>
+            ))}
+            <Button type="button" variant="outline" className="w-full sm:w-auto sm:self-start" disabled={saving || choices.length >= 20} onClick={() => setChoices((list) => [...list, { name: '', price: choices.length ? choices[choices.length - 1].price : '' }])}>Add a size or pack</Button>
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label>Colors</Label>
+            <p className="text-xs text-muted-foreground">Colors do not change the price. The buyer picks one.</p>
+            {colors.map((c, i) => (
+              <div key={i} className="flex gap-2">
+                <Input aria-label={`Color ${i + 1}`} placeholder="Color name" value={c} disabled={saving} onChange={(e) => setColors((list) => list.map((x, j) => (j === i ? e.target.value : x)))} />
+                <Button type="button" variant="outline" disabled={saving} aria-label={`Remove color ${i + 1}`} onClick={() => setColors((list) => list.filter((_, j) => j !== i))}>Remove</Button>
+              </div>
+            ))}
+            <Button type="button" variant="outline" className="w-full sm:w-auto sm:self-start" disabled={saving || colors.length >= 20} onClick={() => setColors((list) => [...list, ''])}>Add a color</Button>
           </div>
           <div className="flex flex-col gap-2">
             <Label>Picture</Label>
