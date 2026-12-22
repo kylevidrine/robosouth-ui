@@ -54,7 +54,7 @@ export function createSiteHeaderConfig({ TitleBar, Frame, linkExample = '/contac
           },
         } : {}),
       },
-      render: ({ creditText, creditLink, socials, footerName, footerTagline, children }) => (
+      render: ({ creditText, creditLink, socials, footerName, footerTagline, children }: SiteHeaderRootProps & { children: ReactNode }) => (
         <Frame credit={{ text: creditText, link: creditLink }} titleBar={children} socials={socials} footerName={footerNameFields ? { name: footerName ?? '', tagline: footerTagline ?? '' } : undefined} />
       ),
     },
