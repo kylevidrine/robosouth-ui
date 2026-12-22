@@ -7,7 +7,7 @@
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, CustomForm, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, Directory): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, CustomForm, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, Directory, ConnectionsList): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the data for the live sections. Every block is offered on every site. Never fetches on its own (the one exception is
 // CustomForm.tsx, which sends to the webhook address the owner types into the block).
@@ -42,6 +42,9 @@ import {
   type SolutionsSource, type Calculators, type SponsorSource, type AppDocsSource, type AppDocumentKind,
 } from './AppBlocks';
 import { createMyToolsBlock, type ToolsSource } from './MyTools';
+import { createFoldGuidesBlock, type FoldGroup, type FoldGuidesProps } from './FoldGuides';
+import { createLivePodcastBlock, createSettingsBlock } from './SitePanels';
+import { createConnectionsListBlock, type ConnectionsSource } from './ConnectionsList';
 import {
   createArtistSignupBlock, createVenueSignupBlock, createBothSignupBlock, createDirectoryBlock,
   type ListingsSource, type SignupFormProps, type BothSignupProps, type DirectoryProps,
@@ -99,9 +102,15 @@ export type SiteBlockProps = {
   ShareLink: Record<string, never>;
   RouteSelector: { heading: string; question: string; max: number };
   MyTools: Record<string, never>;
+  FoldGuides: FoldGuidesProps;
+  LivePodcast: Record<string, never>;
+  Settings: Record<string, never>;
+  ConnectionsList: Record<string, never>;
 };
 
 export interface SiteBlocksOptions {
+  // What the Fold-open guides block starts with (FoldGuides.tsx).
+  guidesStart?: FoldGroup[];
   // The site's link to one of its own pages (for example react-router's Link).
   Link: ComponentType<{ to: string; className: string; children: ReactNode }>;
   // Wraps the page inside the editor's preview only (the site's real title bar and footer), so editing looks like the live site.
@@ -136,6 +145,11 @@ export interface SiteBlocksOptions {
   tools?: ToolsSource;
   // Artist and venue sign-up, booking requests and the public directory (Listings.tsx).
   listings?: ListingsSource;
+  // The live stream with its chat, and the signed-in person's account details (SitePanels.tsx).
+  LivePodcast?: ComponentType;
+  SettingsPanel?: ComponentType;
+  // The signed-in person's connected accounts (ConnectionsList.tsx).
+  connections?: ConnectionsSource;
 }
 
 // Shown only inside the editor when a block has nothing filled in yet, so the owner can see and click it.
@@ -145,8 +159,8 @@ function EmptyHint({ isEditing, text }: { isEditing: boolean; text: string }) {
 }
 
 export function createSiteBlocks({
-  Link, EditorFrame, media, events, gallery, weekGigs, loadAlbums, loadVideos, submitContact, shop,
-  birthdayMessage, alertMessage, alertSample, solutions, calculators, sponsor, appDocs, tools, listings,
+  guidesStart, Link, EditorFrame, media, events, gallery, weekGigs, loadAlbums, loadVideos, submitContact, shop,
+  birthdayMessage, alertMessage, alertSample, solutions, calculators, sponsor, appDocs, tools, listings, LivePodcast, SettingsPanel, connections,
 }: SiteBlocksOptions): Config<SiteBlockProps> {
   const components: Partial<Config<SiteBlockProps>['components']> = {
     Hero: {
@@ -317,6 +331,10 @@ export function createSiteBlocks({
   components.VenueSignup = createVenueSignupBlock(listings);
   components.ArtistVenueSignup = createBothSignupBlock(listings);
   components.Directory = createDirectoryBlock(listings);
+  components.FoldGuides = createFoldGuidesBlock(guidesStart);
+  components.LivePodcast = createLivePodcastBlock(LivePodcast);
+  components.Settings = createSettingsBlock(SettingsPanel);
+  components.ConnectionsList = createConnectionsListBlock(connections);
 
   return {
     root: {

@@ -10,6 +10,8 @@ export type { PoweredByAIProps } from './PoweredByAI';
 export type { SolutionRow, SolutionsSource, CalculatorDefinition, CalculatorInput, Calculators, SponsorForm, SponsorSource, AppDocumentKind, AppDocsSource } from './AppBlocks';
 export type { ToolItem, ToolsSource } from './MyTools';
 export type { ListingsSource, ConsentChoiceProps, ArtistSignupData, VenueSignupData, DirectoryEntry, SignupFormProps, BothSignupProps, DirectoryProps } from './Listings';
+export type { FoldGuidesProps, FoldGroup, FoldGuide, FoldStep } from './FoldGuides';
+export type { ConnectionsSource } from './ConnectionsList';
 export { createSiteHeaderConfig, SITE_HEADER_SLUG } from './siteHeader';
 export type { MenuItem, FooterCredit, FooterSocial, SiteHeaderProps, SiteHeaderRootProps, SiteHeaderOptions } from './siteHeader';
 export { SiteTheme, createSiteThemeConfig, SITE_THEME_SLUG } from './siteTheme';
