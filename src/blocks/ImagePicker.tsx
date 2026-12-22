@@ -33,9 +33,11 @@ interface ImagePickerProps {
   onChange: (url: string) => void;
   media: MediaLibrary;
   readOnly?: boolean;
+  // Told true when an upload starts and false when it ends, so a form around the picker can hold its Save button until the picture is in.
+  onBusyChange?: (busy: boolean) => void;
 }
 
-export function ImagePicker({ value, onChange, media, readOnly }: ImagePickerProps) {
+export function ImagePicker({ value, onChange, media, readOnly, onBusyChange }: ImagePickerProps) {
   const fileInput = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,6 +45,7 @@ export function ImagePicker({ value, onChange, media, readOnly }: ImagePickerPro
 
   const upload = async (file: File) => {
     setBusy(true);
+    onBusyChange?.(true);
     setError(null);
     try {
       const image = await media.upload(file);
@@ -51,6 +54,7 @@ export function ImagePicker({ value, onChange, media, readOnly }: ImagePickerPro
       setError(e instanceof Error ? e.message : 'The picture could not be uploaded. Try again.');
     } finally {
       setBusy(false);
+      onBusyChange?.(false);
       if (fileInput.current) fileInput.current.value = '';
     }
   };

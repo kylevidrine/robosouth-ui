@@ -219,6 +219,8 @@ function ProductDialog({ open, product, defaultOrder, products, onClose, onSaved
   const [active, setActive] = useState(product?.active ?? true);
   const [order, setOrder] = useState(String(product?.sortOrder ?? defaultOrder));
   const [saving, setSaving] = useState(false);
+  // A picture is still uploading: Save waits, so the product is never saved without it.
+  const [uploading, setUploading] = useState(false);
   const [formError, setFormError] = useState<string | null>(null);
 
   const save = async () => {
@@ -305,7 +307,7 @@ function ProductDialog({ open, product, defaultOrder, products, onClose, onSaved
           </div>
           <div className="flex flex-col gap-2">
             <Label>Picture</Label>
-            <ImagePicker value={imageUrl} onChange={setImageUrl} media={products.media} readOnly={saving} />
+            <ImagePicker value={imageUrl} onChange={setImageUrl} media={products.media} readOnly={saving} onBusyChange={setUploading} />
           </div>
           <div className="flex flex-col gap-2">
             <Label htmlFor="product-order">Position in the shop</Label>
@@ -320,7 +322,7 @@ function ProductDialog({ open, product, defaultOrder, products, onClose, onSaved
         </div>
         <DialogFooter>
           <Button variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
-          <Button disabled={saving} onClick={save}>{saving ? 'Saving…' : 'Save'}</Button>
+          <Button disabled={saving || uploading} onClick={save}>{saving ? 'Saving…' : uploading ? 'Uploading…' : 'Save'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
