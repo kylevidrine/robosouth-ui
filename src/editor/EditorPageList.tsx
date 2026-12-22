@@ -2,18 +2,19 @@
 // then separate boxes for Left menu (only when the site passes onEditMenu), Site header & footer (only when the site passes onEditSite and onViewSite), Site colors, Media library (and the flyer row). Delete asks first (AlertDialog) and reports the result in a toast.
 // An Upload flyer row opens FlyerUploadForm when the site passes onUploadFlyer; when it also passes the three flyer list
 // functions, the row has a View flyers button that opens FlyerList (every flyer, with delete).
-// Phone and desktop: one column of rows (EditorShell). Stock shadcn Card, Button, Input, AlertDialog, Dialog, Label and Sonner (Toaster).
+// Phone and desktop: one column of rows (EditorShell). Stock shadcn Card, Accordion (the Pages box opens and closes, starts closed), Button, Input, AlertDialog, Dialog, Label and Sonner (Toaster).
 // When the site passes onChangeAccess, each page row and the New page box have a "Who can see this" drop-down
 // (Everyone or Admin only; the home page is always Everyone). Which parts show is decided by the `features` prop (the site's Site Features entry): Pages module (list, New page box, delete)
 // only when features.pages is true, Upload flyer row and View flyers only when features.flyers is true, Site colors box only when features.colors is true.
 // The Media library box is always shown (when the site passes onEditMedia). All three false shows a notice.
 // Takes the site's functions as props; never fetches on its own and never names a site.
-import { useMemo, useState } from 'react';
+import { useMemo, useState, type ReactNode } from 'react';
 import { Search } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 import {
   AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
   AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogAction,
@@ -25,6 +26,36 @@ import { FlyerUploadForm, type FlyerUpload } from './FlyerUploadForm';
 import { FlyerList, type FlyerSummary } from './FlyerList';
 import { TablePager } from '../frame/TablePager';
 import { Choice } from '../kit/Choice';
+
+// One compact box for a section that has only buttons: the title on the left, the buttons on the right (stacked under on a phone).
+function SectionRow({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card>
+      <CardHeader className="gap-3 sm:flex sm:items-center sm:justify-between">
+        <CardTitle>{title}</CardTitle>
+        <CardAction className="static flex shrink-0 gap-2">{children}</CardAction>
+      </CardHeader>
+    </Card>
+  );
+}
+
+// One collapsed box for a section with two buttons: the title opens it and the buttons are inside.
+function ButtonsAccordion({ title, value, children }: { title: string; value: string; children: ReactNode }) {
+  return (
+    <Card>
+      <CardContent>
+        <Accordion>
+          <AccordionItem value={value}>
+            <AccordionTrigger>
+              <span className="text-base font-medium">{title}</span>
+            </AccordionTrigger>
+            <AccordionContent className="flex flex-wrap gap-2">{children}</AccordionContent>
+          </AccordionItem>
+        </Accordion>
+      </CardContent>
+    </Card>
+  );
+}
 
 export type PageAccess = 'everyone' | 'admin';
 export type EditorPageSummary = { slug: string; updatedAt: string; access?: PageAccess };
@@ -137,11 +168,13 @@ export function EditorPageList({
 
       {features.pages && (
         <Card>
-          <CardHeader>
-            <CardTitle>Pages</CardTitle>
-            <CardDescription>Every page of the site</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-3">
+          <CardContent>
+            <Accordion>
+              <AccordionItem value="pages">
+                <AccordionTrigger>
+                  <span className="text-base font-medium">Pages</span>
+                </AccordionTrigger>
+                <AccordionContent className="flex flex-col gap-3">
             {error && <p className="text-destructive">{error}</p>}
             {!pages && !error && <p className="text-muted-foreground">Loading…</p>}
             {pages && pages.length === 0 && <p className="text-muted-foreground">No pages yet. Make the first one below.</p>}
@@ -198,109 +231,68 @@ export function EditorPageList({
               )}
               <p className="text-xs text-muted-foreground">Lowercase letters, numbers and dashes.{reserved && ' That name is already used by the site. Choose another.'}{valid && ` Visitors will see it at ${pagePath(newSlug)}.`}</p>
             </form>
-          </CardContent>
-        </Card>
-      )}
-
-      {onEditMenu && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Left menu</CardTitle>
-            <CardDescription>The headings and pages in the menu on the left of the site</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={onEditMenu}>Edit</Button>
+                </AccordionContent>
+              </AccordionItem>
+            </Accordion>
           </CardContent>
         </Card>
       )}
 
       {onEditProducts && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Products</CardTitle>
-            <CardDescription>Add, change, hide and delete the products your shop sells</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={onEditProducts}>Edit</Button>
-          </CardContent>
-        </Card>
-      )}
-
-      {onOpenPayments && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Payments</CardTitle>
-            <CardDescription>Connect Stripe or Square to take payments, and see your balance and recent payments</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={onOpenPayments}>Open</Button>
-            {onOpenSalesTax && <Button size="sm" variant="outline" onClick={onOpenSalesTax}>Sales tax</Button>}
-          </CardContent>
-        </Card>
-      )}
-
-      {onEditSite && onViewSite && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Site header &amp; footer</CardTitle>
-            <CardDescription>The site name and menu at the top of every page, and the footer credit line</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button variant="outline" size="sm" onClick={onViewSite}>View</Button>
-            <Button size="sm" onClick={onEditSite}>Edit</Button>
-          </CardContent>
-        </Card>
-      )}
-
-      {features.colors && onEditColors && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Site colors</CardTitle>
-            <CardDescription>The colors and fonts every page of the site uses</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={onEditColors}>Edit</Button>
-          </CardContent>
-        </Card>
-      )}
-
-      {onEditMedia && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Media library</CardTitle>
-            <CardDescription>Upload pictures and see every picture on the site</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={onEditMedia}>Edit</Button>
-          </CardContent>
-        </Card>
+        <SectionRow title="Products">
+          <Button size="sm" onClick={onEditProducts}>Edit</Button>
+        </SectionRow>
       )}
 
       {onEditMessages && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Messages</CardTitle>
-            <CardDescription>Email artists or venues and see their answers</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            <Button size="sm" onClick={onEditMessages}>Edit</Button>
-          </CardContent>
-        </Card>
+        <SectionRow title="Messages">
+          <Button size="sm" onClick={onEditMessages}>Edit</Button>
+        </SectionRow>
+      )}
+
+      {onEditMedia && (
+        <SectionRow title="Media library">
+          <Button size="sm" onClick={onEditMedia}>Edit</Button>
+        </SectionRow>
       )}
 
       {features.flyers && onUploadFlyer && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Upload flyer</CardTitle>
-            <CardDescription>Add a flyer for an upcoming event from your photos or camera</CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-wrap gap-2">
-            {onListFlyers && onDeleteFlyer && onDeleteExpiredFlyers && (
-              <Button variant="outline" size="sm" onClick={() => setFlyersOpen(true)}>View flyers</Button>
-            )}
-            <Button size="sm" onClick={() => setFlyerOpen(true)}>Upload</Button>
-          </CardContent>
-        </Card>
+        <ButtonsAccordion title="Upload flyer" value="flyer">
+          {onListFlyers && onDeleteFlyer && onDeleteExpiredFlyers && (
+            <Button variant="outline" size="sm" onClick={() => setFlyersOpen(true)}>View flyers</Button>
+          )}
+          <Button size="sm" onClick={() => setFlyerOpen(true)}>Upload</Button>
+        </ButtonsAccordion>
+      )}
+
+      {onOpenPayments && (
+        <ButtonsAccordion title="Payments" value="payments">
+          <Button size="sm" onClick={onOpenPayments}>Open</Button>
+          {onOpenSalesTax && <Button variant="outline" size="sm" onClick={onOpenSalesTax}>Sales tax</Button>}
+        </ButtonsAccordion>
+      )}
+
+      {(onEditMenu || (onEditSite && onViewSite) || (features.colors && onEditColors)) && (
+        <h2 className="mt-4 text-lg font-semibold">Site settings</h2>
+      )}
+
+      {onEditMenu && (
+        <SectionRow title="Left menu">
+          <Button size="sm" onClick={onEditMenu}>Edit</Button>
+        </SectionRow>
+      )}
+
+      {onEditSite && onViewSite && (
+        <ButtonsAccordion title="Site header & footer" value="site-header">
+          <Button variant="outline" size="sm" onClick={onViewSite}>View</Button>
+          <Button size="sm" onClick={onEditSite}>Edit</Button>
+        </ButtonsAccordion>
+      )}
+
+      {features.colors && onEditColors && (
+        <SectionRow title="Site colors">
+          <Button size="sm" onClick={onEditColors}>Edit</Button>
+        </SectionRow>
       )}
 
       {!features.pages && !features.flyers && !features.colors && (

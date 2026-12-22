@@ -136,7 +136,6 @@ export function ProductsEditor({ products, onBack }: { products: ProductsAdapter
           <h1 className="text-2xl font-bold">Products</h1>
           <Button variant="outline" size="sm" onClick={onBack}>Back to pages</Button>
         </div>
-        <p className="text-sm text-muted-foreground">The products your shop shows. Hidden products stay here but visitors do not see them.</p>
         <div className="flex flex-wrap items-center gap-2">
           <Button onClick={() => setEditing(null)}>Add product</Button>
         </div>

@@ -96,7 +96,6 @@ export function MediaLibraryEditor({ media, onBack }: { media: MediaLibrary; onB
           <h1 className="text-2xl font-bold">Media library</h1>
           <Button variant="outline" size="sm" onClick={onBack}>Back to pages</Button>
         </div>
-        <p className="text-sm text-muted-foreground">Upload pictures here and copy their address to use anywhere.</p>
         <div className="flex flex-wrap items-center gap-2">
           <Button disabled={busy} onClick={() => fileInput.current?.click()}>
             {progress ? `Uploading ${Math.min(progress.done + 1, progress.total)} of ${progress.total}…` : 'Upload pictures'}
