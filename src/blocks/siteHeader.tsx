@@ -13,27 +13,34 @@ export interface FooterCredit { text: string; link: string }
 export interface FooterSocial { platform: string; link: string }
 
 export type SiteHeaderProps = { SiteHeader: { siteName: string; menu: MenuItem[] } };
-export type SiteHeaderRootProps = { creditText: string; creditLink: string; socials?: FooterSocial[] };
+export interface FooterName { name: string; tagline: string }
+export type SiteHeaderRootProps = { creditText: string; creditLink: string; socials?: FooterSocial[]; footerName?: string; footerTagline?: string };
 
 export interface SiteHeaderOptions {
   // The site's real title bar.
   TitleBar: ComponentType<{ siteName: string; menu: MenuItem[] }>;
   // The site's real page frame with the edited title bar in place and the edited footer credit line.
-  Frame: ComponentType<{ credit: FooterCredit; titleBar: ReactNode; socials?: FooterSocial[] }>;
+  Frame: ComponentType<{ credit: FooterCredit; titleBar: ReactNode; socials?: FooterSocial[]; footerName?: FooterName }>;
   // Adds an editable list of the footer's social links (name and address; add, remove, drag to reorder), saved as
   // "socials" in the footer's settings. Off by default.
   socialLinks?: boolean;
+  // Adds editable footer name and tagline boxes, saved as "footerName" and "footerTagline" in the footer's settings. Off by default.
+  footerNameFields?: boolean;
   // Sample addresses shown beside each menu link, written the way this site names its pages.
   linkExample?: string;
 }
 
-export function createSiteHeaderConfig({ TitleBar, Frame, linkExample = '/contact or /p/my-page', socialLinks = false }: SiteHeaderOptions): Config<SiteHeaderProps, SiteHeaderRootProps> {
+export function createSiteHeaderConfig({ TitleBar, Frame, linkExample = '/contact or /p/my-page', socialLinks = false, footerNameFields = false }: SiteHeaderOptions): Config<SiteHeaderProps, SiteHeaderRootProps> {
   return {
     root: {
       label: 'Footer',
       fields: {
         creditText: { type: 'text', label: 'Credit text (bottom line of the footer)' },
         creditLink: { type: 'text', label: 'Credit link (full web address, like https://example.com)' },
+        ...(footerNameFields ? {
+          footerName: { type: 'text' as const, label: 'Name in the footer' },
+          footerTagline: { type: 'text' as const, label: 'Tagline in the footer' },
+        } : {}),
         ...(socialLinks ? {
           socials: {
             type: 'array' as const,
@@ -47,8 +54,8 @@ export function createSiteHeaderConfig({ TitleBar, Frame, linkExample = '/contac
           },
         } : {}),
       },
-      render: ({ creditText, creditLink, socials, children }) => (
-        <Frame credit={{ text: creditText, link: creditLink }} titleBar={children} socials={socials} />
+      render: ({ creditText, creditLink, socials, footerName, footerTagline, children }) => (
+        <Frame credit={{ text: creditText, link: creditLink }} titleBar={children} socials={socials} footerName={footerNameFields ? { name: footerName ?? '', tagline: footerTagline ?? '' } : undefined} />
       ),
     },
     components: {

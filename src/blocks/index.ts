@@ -13,7 +13,7 @@ export type { ListingsSource, ConsentChoiceProps, ArtistSignupData, VenueSignupD
 export type { FoldGuidesProps, FoldGroup, FoldGuide, FoldStep } from './FoldGuides';
 export type { ConnectionsSource } from './ConnectionsList';
 export { createSiteHeaderConfig, SITE_HEADER_SLUG } from './siteHeader';
-export type { MenuItem, FooterCredit, FooterSocial, SiteHeaderProps, SiteHeaderRootProps, SiteHeaderOptions } from './siteHeader';
+export type { MenuItem, FooterCredit, FooterSocial, FooterName, SiteHeaderProps, SiteHeaderRootProps, SiteHeaderOptions } from './siteHeader';
 export { SiteTheme, createSiteThemeConfig, SITE_THEME_SLUG } from './siteTheme';
 export type { SiteThemeValues, SiteThemeRootProps, SiteThemeOptions } from './siteTheme';
 export { ImagePicker, imageField } from './ImagePicker';
