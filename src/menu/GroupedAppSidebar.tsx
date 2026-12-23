@@ -65,58 +65,61 @@ function ItemList({ group, settings, activePage, onNavigate }: GroupedAppSidebar
 
 export function GroupedAppSidebar(props: GroupedAppSidebarProps) {
   return (
-    <Sidebar collapsible="icon" className="pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]">
-      {props.appName !== undefined && props.logoMark !== undefined && (
-        <SidebarHeader>
-          <SidebarMenu>
-            <SidebarMenuItem>
-              <SidebarMenuButton size="lg" className="pointer-events-none">
-                {props.logoMark}
-                <div className="grid flex-1 text-left group-data-[collapsible=icon]:hidden">
-                  <span className="truncate font-semibold">{props.appName}</span>
-                </div>
-              </SidebarMenuButton>
-            </SidebarMenuItem>
-          </SidebarMenu>
-        </SidebarHeader>
-      )}
-      <SidebarContent>
+    <Sidebar collapsible="icon">
+      {/* Safe-area spacing sits on this inner box: on a phone the stock Sidebar is a slide-out panel that drops className. */}
+      <div className="flex h-full min-h-0 flex-col pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]">
         {props.appName !== undefined && props.logoMark !== undefined && (
-          <div className="flex justify-end px-2 pt-2 max-md:hidden">
-            <SidebarTrigger />
-          </div>
+          <SidebarHeader>
+            <SidebarMenu>
+              <SidebarMenuItem>
+                <SidebarMenuButton size="lg" className="pointer-events-none">
+                  {props.logoMark}
+                  <div className="grid flex-1 text-left group-data-[collapsible=icon]:hidden">
+                    <span className="truncate font-semibold">{props.appName}</span>
+                  </div>
+                </SidebarMenuButton>
+              </SidebarMenuItem>
+            </SidebarMenu>
+          </SidebarHeader>
         )}
-        {props.groups
-          .filter((g) => g.items.some((item) => isVisible(item, props.settings)))
-          .map((group, i, shown) => (
-            <div key={group.id}>
-              {group.collapsible ? (
-                <Collapsible defaultOpen={false}>
-                  <SidebarGroup>
-                    <SidebarGroupLabel
-                      render={
-                        <CollapsibleTrigger className="group/trigger flex w-full items-center justify-between">
-                          {group.label}
-                          <ChevronDown className="size-3 transition-transform group-data-[panel-open]/trigger:rotate-180" />
-                        </CollapsibleTrigger>
-                      }
-                    />
-                    <CollapsibleContent>
-                      <ItemList {...props} group={group} />
-                    </CollapsibleContent>
-                  </SidebarGroup>
-                </Collapsible>
-              ) : (
-                <SidebarGroup>
-                  {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
-                  <ItemList {...props} group={group} />
-                </SidebarGroup>
-              )}
-              {i < shown.length - 1 && <SidebarSeparator />}
+        <SidebarContent>
+          {props.appName !== undefined && props.logoMark !== undefined && (
+            <div className="flex justify-end px-2 pt-2 max-md:hidden">
+              <SidebarTrigger />
             </div>
-          ))}
-      </SidebarContent>
-      <SidebarRail />
+          )}
+          {props.groups
+            .filter((g) => g.items.some((item) => isVisible(item, props.settings)))
+            .map((group, i, shown) => (
+              <div key={group.id}>
+                {group.collapsible ? (
+                  <Collapsible defaultOpen={false}>
+                    <SidebarGroup>
+                      <SidebarGroupLabel
+                        render={
+                          <CollapsibleTrigger className="group/trigger flex w-full items-center justify-between">
+                            {group.label}
+                            <ChevronDown className="size-3 transition-transform group-data-[panel-open]/trigger:rotate-180" />
+                          </CollapsibleTrigger>
+                        }
+                      />
+                      <CollapsibleContent>
+                        <ItemList {...props} group={group} />
+                      </CollapsibleContent>
+                    </SidebarGroup>
+                  </Collapsible>
+                ) : (
+                  <SidebarGroup>
+                    {group.label && <SidebarGroupLabel>{group.label}</SidebarGroupLabel>}
+                    <ItemList {...props} group={group} />
+                  </SidebarGroup>
+                )}
+                {i < shown.length - 1 && <SidebarSeparator />}
+              </div>
+            ))}
+        </SidebarContent>
+        <SidebarRail />
+      </div>
     </Sidebar>
   );
 }

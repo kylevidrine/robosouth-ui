@@ -47,47 +47,50 @@ export function AppSidebar({ appName, logoMark, items, activePath, onNavigate, s
   return (
     <>
     {isMobile && <MobileIconStrip items={items} activePath={activePath} isActive={isActive} onNavigate={onNavigate} />}
-    <Sidebar collapsible="icon" className="pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]">
-      <SidebarHeader>
-        <SidebarMenu>
-          <SidebarMenuItem>
-            <SidebarMenuButton size="lg" className="pointer-events-none">
-              {logoMark}
-              <div className="grid flex-1 text-left group-data-[collapsible=icon]:hidden">
-                <span className="truncate font-semibold">{appName}</span>
-              </div>
-            </SidebarMenuButton>
-          </SidebarMenuItem>
-        </SidebarMenu>
-      </SidebarHeader>
-      <SidebarContent className="overscroll-contain">
-        <div className="flex justify-end px-2 pt-2 max-md:hidden">
-          <SidebarTrigger />
-        </div>
-        <SidebarGroup>
-          <SidebarGroupContent>
-            <SidebarMenu>
-              {items.map(({ path, label, icon: Icon }) => (
-                <SidebarMenuItem key={path}>
-                  <SidebarMenuButton size="lg" isActive={isActive(path, activePath)} tooltip={label} onClick={() => go(path)}>
-                    <Icon />
-                    <span className="group-data-[collapsible=icon]:hidden">{label}</span>
-                  </SidebarMenuButton>
-                </SidebarMenuItem>
-              ))}
-            </SidebarMenu>
-          </SidebarGroupContent>
-        </SidebarGroup>
-      </SidebarContent>
-      {signedInAs && (
-        <SidebarFooter className="group-data-[collapsible=icon]:hidden">
-          <div className="grid px-2 py-2 text-left text-sm">
-            <span className="truncate">{signedInAs.name}</span>
-            <span className="truncate text-muted-foreground">{signedInAs.detail}</span>
+    <Sidebar collapsible="icon">
+      {/* Safe-area spacing sits on this inner box: on a phone the stock Sidebar is a slide-out panel that drops className. */}
+      <div className="flex h-full min-h-0 flex-col pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pt-[env(safe-area-inset-top)]">
+        <SidebarHeader>
+          <SidebarMenu>
+            <SidebarMenuItem>
+              <SidebarMenuButton size="lg" className="pointer-events-none">
+                {logoMark}
+                <div className="grid flex-1 text-left group-data-[collapsible=icon]:hidden">
+                  <span className="truncate font-semibold">{appName}</span>
+                </div>
+              </SidebarMenuButton>
+            </SidebarMenuItem>
+          </SidebarMenu>
+        </SidebarHeader>
+        <SidebarContent className="overscroll-contain">
+          <div className="flex justify-end px-2 pt-2 max-md:hidden">
+            <SidebarTrigger />
           </div>
-        </SidebarFooter>
-      )}
-      <SidebarRail />
+          <SidebarGroup>
+            <SidebarGroupContent>
+              <SidebarMenu>
+                {items.map(({ path, label, icon: Icon }) => (
+                  <SidebarMenuItem key={path}>
+                    <SidebarMenuButton size="lg" isActive={isActive(path, activePath)} tooltip={label} onClick={() => go(path)}>
+                      <Icon />
+                      <span className="group-data-[collapsible=icon]:hidden">{label}</span>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                ))}
+              </SidebarMenu>
+            </SidebarGroupContent>
+          </SidebarGroup>
+        </SidebarContent>
+        {signedInAs && (
+          <SidebarFooter className="group-data-[collapsible=icon]:hidden">
+            <div className="grid px-2 py-2 text-left text-sm">
+              <span className="truncate">{signedInAs.name}</span>
+              <span className="truncate text-muted-foreground">{signedInAs.detail}</span>
+            </div>
+          </SidebarFooter>
+        )}
+        <SidebarRail />
+      </div>
     </Sidebar>
     </>
   );
