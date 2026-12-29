@@ -77,6 +77,21 @@ const empty = (mailer: string): ShippingInput => ({
 
 const big = 'h-12 text-base md:text-base';
 
+// What was typed is kept in this browser tab (through a reload or leaving the page) until the label is made.
+const KEPT = 'shipping-label-form';
+function kept(mailers: string[]): ShippingInput {
+  const blank = empty(mailers[0]);
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(KEPT) || '{}') as Partial<ShippingInput>;
+    for (const key of ['name', 'street1', 'street2', 'city', 'state', 'zip', 'email', 'weight_oz'] as const) {
+      const value = saved[key];
+      if (typeof value === 'string') blank[key] = value;
+    }
+    if (saved.mailer && mailers.includes(saved.mailer)) blank.mailer = saved.mailer;
+  } catch { /* storage blocked: the form just starts empty */ }
+  return blank;
+}
+
 function Field({ id, label, ...input }: { id: string; label: string } & ComponentProps<typeof Input>) {
   return (
     <div className="space-y-2">
@@ -93,7 +108,7 @@ function pdfAddress(base64: string) {
 
 function ShippingLabelView({ title, buttonText, adapter, isEditing }: ShippingLabelProps & { adapter: ShippingAdapter; isEditing: boolean }) {
   const [access, setAccess] = useState<'loading' | 'ok' | 'signed-out' | 'not-allowed' | 'error'>(isEditing ? 'ok' : 'loading');
-  const [form, setForm] = useState(() => empty(adapter.mailers[0]));
+  const [form, setForm] = useState(() => (isEditing ? empty(adapter.mailers[0]) : kept(adapter.mailers)));
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [result, setResult] = useState<ShippingResult | null>(null);
@@ -103,6 +118,14 @@ function ShippingLabelView({ title, buttonText, adapter, isEditing }: ShippingLa
   const busy = useRef(false);
   const prices = useRef<HTMLDivElement>(null);
   const top = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isEditing) return;
+    try {
+      if (result) sessionStorage.removeItem(KEPT);
+      else sessionStorage.setItem(KEPT, JSON.stringify(form));
+    } catch { /* storage blocked: kept only while the page is open */ }
+  }, [form, result, isEditing]);
 
   const check = useCallback(() => {
     if (isEditing) return;
@@ -229,12 +252,16 @@ function ShippingLabelView({ title, buttonText, adapter, isEditing }: ShippingLa
                 <div ref={prices} className="scroll-mt-28 space-y-3" aria-live="polite">
                   {quote.test && <p className="font-bold text-destructive">Practice prices.</p>}
                   <p>{quote.message}</p>
-                  {chosen && (
-                    <Button type="button" className="h-14 w-full text-lg" disabled={sending}
-                      onClick={() => send({ ...form, print_again: false, rate_id: chosen.rate_id, shipment_id: quote.shipment_id ?? '' })}>
-                      {sending ? 'Working…' : `Buy and print: $${chosen.price}`}
-                    </Button>
-                  )}
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" className="h-14 px-5 text-lg" disabled={sending}
+                      onClick={() => { setQuote(null); setError(null); }}>Back</Button>
+                    {chosen && (
+                      <Button type="button" className="h-14 flex-1 whitespace-normal text-lg" disabled={sending}
+                        onClick={() => send({ ...form, print_again: false, rate_id: chosen.rate_id, shipment_id: quote.shipment_id ?? '' })}>
+                        {sending ? 'Working…' : `Buy and print: $${chosen.price}`}
+                      </Button>
+                    )}
+                  </div>
                   <div className="grid gap-2">
                     {quote.rates?.map((r) => (
                       <Button key={r.rate_id} type="button" variant={r.rate_id === picked ? 'default' : 'outline'} aria-pressed={r.rate_id === picked}
