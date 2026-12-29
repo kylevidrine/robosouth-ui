@@ -12,6 +12,7 @@ export type { ToolItem, ToolsSource } from './MyTools';
 export type { ListingsSource, ConsentChoiceProps, ArtistSignupData, VenueSignupData, DirectoryEntry, SignupFormProps, BothSignupProps, DirectoryProps } from './Listings';
 export type { FoldGuidesProps, FoldGroup, FoldGuide, FoldStep } from './FoldGuides';
 export type { ConnectionsSource } from './ConnectionsList';
+export type { ShippingAdapter, ShippingInput, ShippingRate, ShippingResult, ShippingLabelProps } from './ShippingLabel';
 export { createSiteHeaderConfig, SITE_HEADER_SLUG } from './siteHeader';
 export type { MenuItem, FooterCredit, FooterSocial, FooterName, SiteHeaderProps, SiteHeaderRootProps, SiteHeaderOptions } from './siteHeader';
 export { SiteTheme, createSiteThemeConfig, SITE_THEME_SLUG } from './siteTheme';
