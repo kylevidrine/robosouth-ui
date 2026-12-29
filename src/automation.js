@@ -10,6 +10,7 @@
 // it is kept, in PocketBase web_automation_keys, one row per site. Settings from the server environment: STRAPI_URL,
 // STRAPI_API_KEY, SITE_KEY.
 //
+// GET  /api/editor/automation      (signed-in editor)  ->  { madeAt }, when the current key was made, or null
 // POST /api/editor/automation/key  (signed-in editor)  ->  { key }, replacing any earlier key
 //
 // POST /api/automation/products  { name, description, price, pictureUrl }  ->  { product }
@@ -142,6 +143,18 @@ export function registerAutomationProducts(app, { db, requireEditor, syncStripe 
     const rows = await pb.collection(KEYS).getFullList({ filter: pb.filter('siteKey = {:s}', { s: env('SITE_KEY') }) });
     return rows[0];
   };
+
+  app.get('/api/editor/automation', requireEditor, async (_req, res) => {
+    if (!env('SITE_KEY')) return res.status(503).json({ error: NOT_AVAILABLE });
+    try {
+      const row = await savedKey();
+      // Only the time leaves the server, never the key or its fingerprint.
+      res.set('Cache-Control', 'no-store').json({ madeAt: row ? new Date(row.updated).toISOString() : null });
+    } catch (error) {
+      console.error('[automation] key time:', error instanceof Error ? error.message : error);
+      res.status(500).json({ error: 'The key details could not be loaded. Try again.' });
+    }
+  });
 
   app.post('/api/editor/automation/key', requireEditor, async (_req, res) => {
     if (!env('SITE_KEY')) return res.status(503).json({ error: NOT_AVAILABLE });
