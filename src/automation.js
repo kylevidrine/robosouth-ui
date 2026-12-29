@@ -1,0 +1,167 @@
+// Server side of the "automation adds a product with its picture" entry point, shared by every site that sells products.
+// Server-only. Any automation can call it; nothing here depends on where the product came from.
+//
+// Switch it on in a site's server (after app.use(express.json())):
+//   registerAutomationProducts(app, { syncStripe: syncStripeVariants });
+// syncStripe is the site's own Stripe update, or null for a site that does not sell through Stripe.
+//
+// Settings, read from the site's own server environment: AUTOMATION_KEY (the automation sends it as X-Automation-Key),
+// STRAPI_URL, STRAPI_API_KEY, SITE_KEY.
+//
+// POST /api/automation/products  { name, description, price, pictureUrl }  ->  { product }
+// Sending the same name, price and description again returns the product already saved.
+
+import crypto from 'node:crypto';
+import dns from 'node:dns';
+import https from 'node:https';
+import net from 'node:net';
+import { uploadSiteImage } from './media.js';
+
+const env = (name) => process.env[name] || '';
+const ready = () => !!(env('STRAPI_URL') && env('STRAPI_API_KEY') && env('SITE_KEY'));
+
+const NOT_AVAILABLE = 'Products are not available right now.';
+const BAD_ADDRESS = 'The picture address is not allowed.';
+const NO_PICTURE = 'The picture could not be downloaded.';
+const TOO_LARGE = 'The picture is too large. Use one of 20 MB or less.';
+const MAX_PICTURE = 20 * 1024 * 1024;
+
+class Invalid extends Error {}
+// The product was saved on the site but Stripe could not be updated; sending it again retries.
+class StripeSync extends Error {}
+
+// The picture address comes from outside, so it must never reach this server's own machine or private network.
+const blocked4 = new net.BlockList();
+for (const [address, prefix] of [
+  ['0.0.0.0', 8], ['10.0.0.0', 8], ['100.64.0.0', 10], ['127.0.0.0', 8], ['169.254.0.0', 16], ['172.16.0.0', 12],
+  ['192.0.0.0', 24], ['192.0.2.0', 24], ['192.168.0.0', 16], ['198.18.0.0', 15], ['198.51.100.0', 24],
+  ['203.0.113.0', 24], ['224.0.0.0', 4], ['240.0.0.0', 4],
+]) blocked4.addSubnet(address, prefix, 'ipv4');
+// IPv6: only ordinary public addresses (2000::/3), less the ranges inside it that can wrap a private IPv4 address.
+const global6 = new net.BlockList();
+global6.addSubnet('2000::', 3, 'ipv6');
+const blocked6 = new net.BlockList();
+for (const [address, prefix] of [['2001::', 32], ['2001:db8::', 32], ['2002::', 16]]) blocked6.addSubnet(address, prefix, 'ipv6');
+
+function isPublic(address) {
+  const family = net.isIP(address);
+  if (family === 4) return !blocked4.check(address, 'ipv4');
+  if (family === 6) return global6.check(address, 'ipv6') && !blocked6.check(address, 'ipv6');
+  return false;
+}
+
+// Checked at the moment of connecting, so a name cannot pass the check and then point somewhere else.
+function publicLookup(hostname, options, callback) {
+  dns.lookup(hostname, { ...options, all: true }, (error, addresses) => {
+    if (error) return callback(error);
+    if (!addresses.length || !addresses.every((a) => isPublic(a.address))) return callback(new Invalid(BAD_ADDRESS));
+    if (options.all) return callback(null, addresses);
+    callback(null, addresses[0].address, addresses[0].family);
+  });
+}
+
+// Downloads one picture: https only, public hosts only, no redirects, image content only, 20 MB at most.
+function downloadPicture(address) {
+  let url;
+  try { url = new URL(String(address)); } catch { throw new Invalid(BAD_ADDRESS); }
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  // A numeric address is never looked up, so it is checked here.
+  if (url.protocol !== 'https:' || url.username || url.password || (net.isIP(host) && !isPublic(host))) throw new Invalid(BAD_ADDRESS);
+  return new Promise((resolve, reject) => {
+    const fail = (error) => reject(error instanceof Invalid ? error : new Invalid(NO_PICTURE));
+    const request = https.get(url, { agent: false, lookup: publicLookup, signal: AbortSignal.timeout(30000), headers: { 'User-Agent': 'robosouth-automation' } }, (response) => {
+      const type = String(response.headers['content-type'] || '').split(';')[0].trim().toLowerCase();
+      const stop = (message) => { reject(new Invalid(message)); request.destroy(); };
+      if (response.statusCode !== 200 || !type.startsWith('image/')) return stop(NO_PICTURE);
+      if (Number(response.headers['content-length']) > MAX_PICTURE) return stop(TOO_LARGE);
+      const chunks = [];
+      let size = 0;
+      response.on('data', (chunk) => {
+        size += chunk.length;
+        if (size > MAX_PICTURE) return stop(TOO_LARGE);
+        chunks.push(chunk);
+      });
+      response.on('end', () => (response.complete && size ? resolve({ buffer: Buffer.concat(chunks), type }) : reject(new Invalid(NO_PICTURE))));
+      response.on('error', fail);
+    });
+    request.on('error', fail);
+  });
+}
+
+async function strapi(pathAndQuery, init = {}) {
+  const res = await fetch(`${env('STRAPI_URL')}${pathAndQuery}`, {
+    ...init,
+    headers: { Authorization: `Bearer ${env('STRAPI_API_KEY')}`, 'Content-Type': 'application/json' },
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    // Strapi's own reason goes into the server log only, never to the caller.
+    throw new Error(`Strapi ${init.method || 'GET'} ${pathAndQuery.split('?')[0]} failed (${res.status})${body.error ? `: ${body.error.message || ''} ${JSON.stringify(body.error.details || {}).slice(0, 300)}` : ''}`);
+  }
+  return body;
+}
+
+function toProduct(row) {
+  const first = Array.isArray(row.image) ? row.image[0] : row.image;
+  return {
+    id: row.documentId,
+    name: row.name,
+    description: row.description ?? '',
+    price: row.price,
+    choices: Array.isArray(row.choices) ? row.choices : [],
+    colors: Array.isArray(row.colors) ? row.colors : [],
+    imageId: first ? String(first.id) : null,
+    imageUrl: first ? (first.url.startsWith('http') ? first.url : `${env('STRAPI_URL')}${first.url}`) : null,
+    active: row.active !== false,
+    sortOrder: row.sortOrder ?? 0,
+  };
+}
+
+function checked({ name, description, price }) {
+  const trimmed = typeof name === 'string' ? name.trim() : '';
+  if (!trimmed) throw new Invalid('Enter the product name.');
+  if (typeof description !== 'string') throw new Invalid('The description could not be read. Try again.');
+  if (typeof price !== 'number' || !Number.isFinite(price) || price < 0) throw new Invalid('Enter the price in dollars, 0 or more.');
+  return { name: trimmed, description: description.trim(), price: Math.round(price * 100) / 100, choices: [], colors: [], active: true, sortOrder: 0 };
+}
+
+export function registerAutomationProducts(app, { syncStripe } = {}) {
+  if (!app || (syncStripe !== null && typeof syncStripe !== 'function')) throw new Error('registerAutomationProducts needs app and syncStripe (a function, or null)');
+
+  const toStripe = async (product) => {
+    if (!syncStripe) return;
+    try { await syncStripe(product); } catch (error) {
+      console.error('[products] Stripe sync:', error instanceof Error ? error.message : error);
+      throw new StripeSync(`The product was saved, but it could not be updated in Stripe${error instanceof Error && error.message ? `: ${error.message}` : ''}. Save it again to retry.`);
+    }
+  };
+
+  app.post('/api/automation/products', async (req, res) => {
+    if (!ready()) return res.status(503).json({ error: NOT_AVAILABLE });
+    try {
+      const key = Buffer.from(env('AUTOMATION_KEY'));
+      const given = Buffer.from(String(req.headers['x-automation-key'] || ''));
+      if (!key.length || given.length !== key.length || !crypto.timingSafeEqual(given, key)) return res.status(401).json({ error: 'Not allowed.' });
+      const body = req.body || {};
+      const data = checked(body);
+      const siteKey = env('SITE_KEY');
+      const query = new URLSearchParams({ 'filters[siteKey][$eq]': siteKey, 'filters[name][$eq]': data.name, populate: 'image', 'pagination[pageSize]': '100' });
+      const same = (await strapi(`/api/products?${query}`)).data?.find((row) => row.price === data.price && (row.description ?? '') === data.description);
+      if (same) {
+        await toStripe(toProduct(same));
+        return res.json({ product: toProduct(same) });
+      }
+      const picture = await downloadPicture(body.pictureUrl);
+      const [file] = await uploadSiteImage(picture.buffer, `product-${Date.now()}.${picture.type.split('/')[1]}`, picture.type);
+      if (!file) throw new Error('Strapi upload returned no file');
+      const created = (await strapi('/api/products?populate=image', { method: 'POST', body: JSON.stringify({ data: { ...data, image: [file.id], siteKey } }) })).data;
+      await toStripe(toProduct(created));
+      res.json({ product: toProduct(created) });
+    } catch (error) {
+      if (error instanceof Invalid) return res.status(400).json({ error: error.message });
+      if (error instanceof StripeSync) return res.status(502).json({ error: error.message });
+      console.error('[products]', error instanceof Error ? error.message : error);
+      res.status(500).json({ error: 'The products could not be saved or loaded. Try again.' });
+    }
+  });
+}
