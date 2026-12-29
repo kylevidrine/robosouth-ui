@@ -7,7 +7,7 @@
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, CustomForm, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, Directory, ConnectionsList): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, ShopV2, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, CustomForm, BirthdayTicker, AlertTicker, PoweredByAI, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, Directory, ConnectionsList): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the data for the live sections. Every block is offered on every site. Never fetches on its own (the one exception is
 // CustomForm.tsx, which sends to the webhook address the owner types into the block).
@@ -51,7 +51,7 @@ import {
 } from './Listings';
 import { createCalendarBlock, type CalendarProps, type EventsSource } from './EventsCalendar';
 import { createAlbumsBlock, type AlbumsProps, type LoadAlbums } from './Albums';
-import { createShopBlock, type ShopProps, type ShopAdapter } from './Shop';
+import { createShopBlock, createShopV2Block, type ShopProps, type ShopAdapter } from './Shop';
 import { createVideosBlock, type VideosProps, type LoadVideos } from './Videos';
 
 export type SiteBlockProps = {
@@ -91,6 +91,7 @@ export type SiteBlockProps = {
   Callout: CalloutProps;
   Share: ShareProps;
   Shop: ShopProps;
+  ShopV2: ShopProps;
   UpdatesLog: UpdatesLogProps;
   BirthdayTicker: Record<string, never>;
   AlertTicker: Record<string, never>;
@@ -307,6 +308,7 @@ export function createSiteBlocks({
   components.Shop = shop
     ? createShopBlock(shop)
     : notConnected(createShopBlock({ loadProducts: async () => [], loadViewMode: async () => null, startCheckout: async () => '' }), 'this site has no shop connected yet.');
+  if (shop) components.ShopV2 = createShopV2Block(shop);
   components.SupportCard = createSupportCardBlock({});
   components.WidgetStack = createWidgetStackBlock({});
   components.LinkCards = createLinkCardsBlock(Link, {});

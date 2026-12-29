@@ -3,6 +3,8 @@
 // (shop), so this package holds no site-specific fetching and never sees a secret: the site's server talks to Stripe
 // and returns only the payment page address. Inside the editor the Buy button does nothing, and when the shop has no
 // products yet sample cards are shown so the owner can see and place the block.
+// There are two blocks: V1 (createShopBlock), and V2 (createShopV2Block), which is the same except that in the grid each
+// picture sits in a same-size square and the whole picture shows, never cropped or stretched.
 // Look: the website template's own look (font-header, brand-gold, theme text and card colors), like the other blocks in siteBlocks.tsx.
 import { useEffect, useState } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
@@ -30,7 +32,7 @@ const SAMPLE_PRODUCTS: ShopProduct[] = [
   { id: 'sample-3', name: 'Third product', description: 'Layout, order and prices follow your shop list.', price: 15, imageUrl: null },
 ];
 
-function ShopSection({ heading, layout, shop, isEditing }: ShopProps & { shop: ShopAdapter; isEditing: boolean }) {
+function ShopSection({ heading, layout, shop, isEditing, wholePicture }: ShopProps & { shop: ShopAdapter; isEditing: boolean; wholePicture?: boolean }) {
   const [products, setProducts] = useState<ShopProduct[] | null>(null);
   const [siteMode, setSiteMode] = useState<ShopViewMode>('grid');
   const [buyingId, setBuyingId] = useState<string | null>(null);
@@ -127,9 +129,9 @@ function ShopSection({ heading, layout, shop, isEditing }: ShopProps & { shop: S
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-8">
           {list.map((product) => (
             <div key={product.id} className="bg-theme-card/50 rounded-3xl border border-theme-text/5 overflow-hidden flex flex-col">
-              <div className="h-56 bg-theme-ink flex items-center justify-center">
+              <div className={`${wholePicture ? 'aspect-square overflow-hidden' : 'h-56'} bg-theme-ink flex items-center justify-center`}>
                 {product.imageUrl ? (
-                  <img src={product.imageUrl} alt={product.name} className="w-full h-full object-cover" />
+                  <img src={product.imageUrl} alt={product.name} className={`w-full h-full ${wholePicture ? 'object-contain' : 'object-cover'}`} />
                 ) : (
                   <span className="text-theme-muted/60 uppercase tracking-widest text-xs">No image set</span>
                 )}
@@ -184,5 +186,14 @@ export function createShopBlock(shop: ShopAdapter): ComponentConfig<ShopProps> {
     },
     defaultProps: { heading: 'Shop', layout: 'site' },
     render: ({ heading, layout, puck }) => <ShopSection heading={heading} layout={layout} shop={shop} isEditing={puck.isEditing} />,
+  };
+}
+
+// Same fields and defaults as V1; only the grid picture differs. Saved pages store it under the block name ShopV2.
+export function createShopV2Block(shop: ShopAdapter): ComponentConfig<ShopProps> {
+  return {
+    ...createShopBlock(shop),
+    label: 'Shop (products and Buy buttons) V2',
+    render: ({ heading, layout, puck }) => <ShopSection heading={heading} layout={layout} shop={shop} isEditing={puck.isEditing} wholePicture />,
   };
 }
