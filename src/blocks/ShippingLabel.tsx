@@ -4,6 +4,7 @@
 // the site's sign-in page. Never sends on its own: the site passes a ShippingAdapter, and its own server checks the
 // sign-in again before anything is bought (../shipping.js). Stock shadcn Card, Input, Label, Button in site colors.
 import { useCallback, useEffect, useRef, useState, type ComponentProps, type ComponentType, type FormEvent } from 'react';
+import { createPortal } from 'react-dom';
 import type { ComponentConfig } from '@puckeditor/core';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -177,7 +178,11 @@ function ShippingLabelView({ title, buttonText, adapter, isEditing }: ShippingLa
   const set = (key: keyof ShippingInput) => (e: { target: { value: string } }) => change(key, e.target.value);
   const chosen = quote?.rates?.find((r) => r.rate_id === picked);
 
-  if (access === 'signed-out') return <div className="-mx-6 sm:mx-0"><adapter.SignIn onSignedIn={check} /></div>;
+  if (access === 'signed-out') {
+    // Signed out, the whole screen is the site's sign-in page, the same as at /edit. It is drawn on the page body because
+    // the site's page box would otherwise trap it inside its own frame.
+    return createPortal(<div className="fixed inset-0 z-[100]"><adapter.SignIn onSignedIn={check} /></div>, document.body);
+  }
 
   const heading = !result ? title : result.print === 'sent' ? 'Printing' : result.print === 'already' ? 'Already printed' : result.print ? 'Label ready' : 'Already made';
 
