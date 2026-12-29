@@ -257,16 +257,12 @@ function ShippingLabelView({ title, buttonText, adapter, isEditing }: ShippingLa
                 <div ref={prices} className="scroll-mt-28 space-y-3" aria-live="polite">
                   {quote.test && <p className="font-bold text-destructive">Practice prices.</p>}
                   <p>{quote.message}</p>
-                  <div className="flex gap-2">
-                    <Button type="button" variant="outline" className="h-14 px-5 text-lg" disabled={sending}
-                      onClick={() => { setQuote(null); setError(null); }}>Back</Button>
-                    {chosen && (
-                      <Button type="button" className="h-14 flex-1 whitespace-normal text-lg" disabled={sending}
-                        onClick={() => send({ ...form, print_again: false, rate_id: chosen.rate_id, shipment_id: quote.shipment_id ?? '' })}>
-                        {sending ? 'Working…' : `Buy and print: $${chosen.price}`}
-                      </Button>
-                    )}
-                  </div>
+                  {chosen && (
+                    <Button type="button" className="h-14 w-full text-lg" disabled={sending}
+                      onClick={() => send({ ...form, print_again: false, rate_id: chosen.rate_id, shipment_id: quote.shipment_id ?? '' })}>
+                      {sending ? 'Working…' : `Buy and print: $${chosen.price}`}
+                    </Button>
+                  )}
                   <div className="grid gap-2">
                     {quote.rates?.map((r) => (
                       <Button key={r.rate_id} type="button" variant={r.rate_id === picked ? 'default' : 'outline'} aria-pressed={r.rate_id === picked}
