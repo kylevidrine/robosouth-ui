@@ -2,11 +2,15 @@
 // Server-only. Any automation can call it; nothing here depends on where the product came from.
 //
 // Switch it on in a site's server (after app.use(express.json())):
-//   registerAutomationProducts(app, { syncStripe: syncStripeVariants });
-// syncStripe is the site's own Stripe update, or null for a site that does not sell through Stripe.
+//   registerAutomationProducts(app, { db, requireEditor, syncStripe: syncStripeVariants });
+// db returns the site's admin PocketBase client, requireEditor is the site's sign-in check, and syncStripe is the site's
+// own Stripe update (null for a site that does not sell through Stripe).
 //
-// Settings, read from the site's own server environment: AUTOMATION_KEY (the automation sends it as X-Automation-Key),
-// STRAPI_URL, STRAPI_API_KEY, SITE_KEY.
+// Each site's key is made on its Automation screen (the automation sends it as X-Automation-Key). Only a fingerprint of
+// it is kept, in PocketBase web_automation_keys, one row per site. Settings from the server environment: STRAPI_URL,
+// STRAPI_API_KEY, SITE_KEY.
+//
+// POST /api/editor/automation/key  (signed-in editor)  ->  { key }, replacing any earlier key
 //
 // POST /api/automation/products  { name, description, price, pictureUrl }  ->  { product }
 // Sending the same name, price and description again returns the product already saved.
@@ -25,6 +29,8 @@ const BAD_ADDRESS = 'The picture address is not allowed.';
 const NO_PICTURE = 'The picture could not be downloaded.';
 const TOO_LARGE = 'The picture is too large. Use one of 20 MB or less.';
 const MAX_PICTURE = 20 * 1024 * 1024;
+const KEYS = 'web_automation_keys';
+const fingerprint = (key) => crypto.createHash('sha256').update(key).digest('hex');
 
 class Invalid extends Error {}
 // The product was saved on the site but Stripe could not be updated; sending it again retries.
@@ -125,8 +131,31 @@ function checked({ name, description, price }) {
   return { name: trimmed, description: description.trim(), price: Math.round(price * 100) / 100, choices: [], colors: [], active: true, sortOrder: 0 };
 }
 
-export function registerAutomationProducts(app, { syncStripe } = {}) {
-  if (!app || (syncStripe !== null && typeof syncStripe !== 'function')) throw new Error('registerAutomationProducts needs app and syncStripe (a function, or null)');
+export function registerAutomationProducts(app, { db, requireEditor, syncStripe } = {}) {
+  if (!app || typeof db !== 'function' || typeof requireEditor !== 'function' || (syncStripe !== null && typeof syncStripe !== 'function')) {
+    throw new Error('registerAutomationProducts needs app, db, requireEditor and syncStripe (a function, or null)');
+  }
+
+  // This site's saved key row, or undefined before the first key is made.
+  const savedKey = async () => {
+    const pb = db();
+    const rows = await pb.collection(KEYS).getFullList({ filter: pb.filter('siteKey = {:s}', { s: env('SITE_KEY') }) });
+    return rows[0];
+  };
+
+  app.post('/api/editor/automation/key', requireEditor, async (_req, res) => {
+    if (!env('SITE_KEY')) return res.status(503).json({ error: NOT_AVAILABLE });
+    try {
+      const key = crypto.randomBytes(32).toString('hex');
+      const row = await savedKey();
+      if (row) await db().collection(KEYS).update(row.id, { keyHash: fingerprint(key) });
+      else await db().collection(KEYS).create({ siteKey: env('SITE_KEY'), keyHash: fingerprint(key) });
+      res.set('Cache-Control', 'no-store').json({ key });
+    } catch (error) {
+      console.error('[automation] key:', error instanceof Error ? error.message : error);
+      res.status(500).json({ error: 'The key could not be made. Try again.' });
+    }
+  });
 
   const toStripe = async (product) => {
     if (!syncStripe) return;
@@ -139,9 +168,9 @@ export function registerAutomationProducts(app, { syncStripe } = {}) {
   app.post('/api/automation/products', async (req, res) => {
     if (!ready()) return res.status(503).json({ error: NOT_AVAILABLE });
     try {
-      const key = Buffer.from(env('AUTOMATION_KEY'));
-      const given = Buffer.from(String(req.headers['x-automation-key'] || ''));
-      if (!key.length || given.length !== key.length || !crypto.timingSafeEqual(given, key)) return res.status(401).json({ error: 'Not allowed.' });
+      const given = String(req.headers['x-automation-key'] || '');
+      const row = given ? await savedKey() : undefined;
+      if (!row || !crypto.timingSafeEqual(Buffer.from(fingerprint(given)), Buffer.from(row.keyHash))) return res.status(401).json({ error: 'Not allowed.' });
       const body = req.body || {};
       const data = checked(body);
       const siteKey = env('SITE_KEY');

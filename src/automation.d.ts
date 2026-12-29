@@ -4,4 +4,4 @@ export interface AutomationProduct {
   choices: { name: string; price: number }[]; colors: string[];
   imageId: string | null; imageUrl: string | null; active: boolean; sortOrder: number;
 }
-export function registerAutomationProducts(app: any, options: { syncStripe: ((product: AutomationProduct) => Promise<unknown>) | null }): void;
+export function registerAutomationProducts(app: any, options: { db: () => any; requireEditor: any; syncStripe: ((product: AutomationProduct) => Promise<unknown>) | null }): void;

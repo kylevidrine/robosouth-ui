@@ -88,6 +88,8 @@ interface EditorPageListProps {
   onEditMedia?: () => void;
   // Opens the products screen; the Products box is shown only when the site offers it (shop websites).
   onEditProducts?: () => void;
+  // Opens the Automation screen; the Automation box is shown only when the site offers it.
+  onEditAutomation?: () => void;
   onViewSite?: () => void;
   // Opens the messages screen; that box is shown only when the site offers it.
   onEditMessages?: () => void;
@@ -107,7 +109,7 @@ interface EditorPageListProps {
 }
 
 export function EditorPageList({
-  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditProducts, onEditMessages, onEditMenu, onOpenPayments, onOpenSalesTax, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage, onChangeAccess,
+  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditProducts, onEditAutomation, onEditMessages, onEditMenu, onOpenPayments, onOpenSalesTax, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage, onChangeAccess,
 }: EditorPageListProps) {
   const [newAccess, setNewAccess] = useState<PageAccess>('everyone');
   const [savingAccess, setSavingAccess] = useState<string | null>(null);
@@ -253,6 +255,12 @@ export function EditorPageList({
       {onEditMedia && (
         <SectionRow title="Media library">
           <Button size="sm" onClick={onEditMedia}>Edit</Button>
+        </SectionRow>
+      )}
+
+      {onEditAutomation && (
+        <SectionRow title="Automation">
+          <Button size="sm" onClick={onEditAutomation}>Edit</Button>
         </SectionRow>
       )}
 
