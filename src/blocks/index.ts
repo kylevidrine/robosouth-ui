@@ -13,6 +13,8 @@ export type { ListingsSource, ConsentChoiceProps, ArtistSignupData, VenueSignupD
 export type { FoldGuidesProps, FoldGroup, FoldGuide, FoldStep } from './FoldGuides';
 export type { ConnectionsSource } from './ConnectionsList';
 export type { ShippingAdapter, ShippingInput, ShippingRate, ShippingResult, ShippingLabelProps } from './ShippingLabel';
+export type { Customer, CustomerBook } from './customerBook';
+export type { CustomerListProps } from './CustomerList';
 export { createSiteHeaderConfig, SITE_HEADER_SLUG } from './siteHeader';
 export type { MenuItem, FooterCredit, FooterSocial, FooterName, SiteHeaderProps, SiteHeaderRootProps, SiteHeaderOptions } from './siteHeader';
 export { SiteTheme, createSiteThemeConfig, SITE_THEME_SLUG } from './siteTheme';

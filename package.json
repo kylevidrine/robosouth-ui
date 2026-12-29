@@ -26,6 +26,10 @@
       "types": "./src/shipping.d.ts",
       "default": "./src/shipping.js"
     },
+    "./shipping-customers": {
+      "types": "./src/shippingCustomers.d.ts",
+      "default": "./src/shippingCustomers.js"
+    },
     "./automation": {
       "types": "./src/automation.d.ts",
       "default": "./src/automation.js"

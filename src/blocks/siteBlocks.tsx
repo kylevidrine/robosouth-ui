@@ -7,7 +7,7 @@
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, ShopV2, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, CustomForm, BirthdayTicker, AlertTicker, PoweredByAI, ShippingLabel, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, Directory, ConnectionsList): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, ShopV2, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, CustomForm, BirthdayTicker, AlertTicker, PoweredByAI, ShippingLabel, CustomerList, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, Directory, ConnectionsList): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the data for the live sections. Every block is offered on every site. Never fetches on its own (the one exception is
 // CustomForm.tsx, which sends to the webhook address the owner types into the block).
@@ -54,6 +54,7 @@ import { createAlbumsBlock, type AlbumsProps, type LoadAlbums } from './Albums';
 import { createShopBlock, createShopV2Block, type ShopProps, type ShopAdapter } from './Shop';
 import { createVideosBlock, type VideosProps, type LoadVideos } from './Videos';
 import { createShippingLabelBlock, type ShippingLabelProps, type ShippingAdapter } from './ShippingLabel';
+import { createCustomerListBlock, type CustomerListProps } from './CustomerList';
 
 export type SiteBlockProps = {
   // dimPicture and headingColor were added later: pages saved before them have no value, which means the original look.
@@ -109,6 +110,7 @@ export type SiteBlockProps = {
   Settings: Record<string, never>;
   ConnectionsList: Record<string, never>;
   ShippingLabel: ShippingLabelProps;
+  CustomerList: CustomerListProps;
 };
 
 export interface SiteBlocksOptions {
@@ -341,9 +343,13 @@ export function createSiteBlocks({
   components.LivePodcast = createLivePodcastBlock(LivePodcast);
   components.Settings = createSettingsBlock(SettingsPanel);
   components.ConnectionsList = createConnectionsListBlock(connections);
+  const noShipping: ShippingAdapter = { access: async () => 'signed-out', SignIn: () => null, signOut: () => {}, make: async () => ({ ok: false, message: '' }), mailers: [''], printingText: '' };
   components.ShippingLabel = shipping
     ? createShippingLabelBlock(shipping)
-    : notConnected(createShippingLabelBlock({ access: async () => 'signed-out', SignIn: () => null, signOut: () => {}, make: async () => ({ ok: false, message: '' }), mailers: [''], printingText: '' }), 'this site has no label printing connected yet.');
+    : notConnected(createShippingLabelBlock(noShipping), 'this site has no label printing connected yet.');
+  components.CustomerList = shipping?.customers
+    ? createCustomerListBlock(shipping)
+    : notConnected(createCustomerListBlock(noShipping), 'this site has no customer list connected yet.');
 
   return {
     root: {

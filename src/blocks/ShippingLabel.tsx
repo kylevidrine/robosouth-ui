@@ -10,6 +10,8 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { CustomerPicker } from './CustomerPicker';
+import type { Customer, CustomerBook } from './customerBook';
 
 export interface ShippingInput {
   name: string;
@@ -65,6 +67,8 @@ export interface ShippingAdapter {
   mailers: string[];
   // Where the label prints, shown after it is sent.
   printingText: string;
+  // Saved customers to pick from and to manage (CustomerList.tsx). Left out, the form is typed by hand only.
+  customers?: CustomerBook;
 }
 
 export interface ShippingLabelProps {
@@ -176,6 +180,12 @@ function ShippingLabelView({ title, buttonText, adapter, isEditing }: ShippingLa
     setQuote(null);
   };
   const set = (key: keyof ShippingInput) => (e: { target: { value: string } }) => change(key, e.target.value);
+  // A picked customer fills the address and email; the mailer and weight stay as they are.
+  const pick = ({ name, street1, street2, city, state, zip, email }: Customer) => {
+    setForm((f) => ({ ...f, name, street1, street2, city, state, zip, email, second_package: false }));
+    setQuote(null);
+    setError(null);
+  };
   const chosen = quote?.rates?.find((r) => r.rate_id === picked);
 
   if (access === 'signed-out') {
@@ -230,6 +240,7 @@ function ShippingLabelView({ title, buttonText, adapter, isEditing }: ShippingLa
 
           {access === 'ok' && !result && (
             <form className="space-y-4" onSubmit={submit}>
+              {adapter.customers && !isEditing && <CustomerPicker book={adapter.customers} onPick={pick} />}
               <Field id="ship-name" label="Name" required value={form.name} onChange={set('name')} />
               <Field id="ship-street1" label="Street address" required value={form.street1} onChange={set('street1')} />
               <Field id="ship-street2" label="Apartment or unit (optional)" value={form.street2} onChange={set('street2')} />
