@@ -10,7 +10,8 @@
 // it is kept, in PocketBase web_automation_keys, one row per site. Settings from the server environment: STRAPI_URL,
 // STRAPI_API_KEY, SITE_KEY.
 //
-// GET  /api/editor/automation      (signed-in editor)  ->  { madeAt }, when the current key was made, or null
+// GET  /api/editor/automation      (signed-in editor)  ->  { key: { keyEnd, madeAt, lastUsedAt } }, or { key: null } with no key
+// DELETE /api/editor/automation/key (signed-in editor) ->  { ok }, after which the products entry point answers 401
 // POST /api/editor/automation/key  (signed-in editor)  ->  { key }, replacing any earlier key
 //
 // POST /api/automation/products  { name, description, price, pictureUrl }  ->  { product }
@@ -148,8 +149,10 @@ export function registerAutomationProducts(app, { db, requireEditor, syncStripe 
     if (!env('SITE_KEY')) return res.status(503).json({ error: NOT_AVAILABLE });
     try {
       const row = await savedKey();
-      // Only the time leaves the server, never the key or its fingerprint.
-      res.set('Cache-Control', 'no-store').json({ madeAt: row ? new Date(row.updated).toISOString() : null });
+      // Only the last 4 characters and the times leave the server, never the key or its fingerprint.
+      const time = (value) => (value ? new Date(value).toISOString() : null);
+      const info = row ? { keyEnd: row.keyEnd || null, madeAt: time(row.madeAt), lastUsedAt: time(row.lastUsedAt) } : null;
+      res.set('Cache-Control', 'no-store').json({ key: info });
     } catch (error) {
       console.error('[automation] key time:', error instanceof Error ? error.message : error);
       res.status(500).json({ error: 'The key details could not be loaded. Try again.' });
@@ -161,12 +164,25 @@ export function registerAutomationProducts(app, { db, requireEditor, syncStripe 
     try {
       const key = crypto.randomBytes(32).toString('hex');
       const row = await savedKey();
-      if (row) await db().collection(KEYS).update(row.id, { keyHash: fingerprint(key) });
-      else await db().collection(KEYS).create({ siteKey: env('SITE_KEY'), keyHash: fingerprint(key) });
+      const saved = { keyHash: fingerprint(key), keyEnd: key.slice(-4), madeAt: new Date().toISOString(), lastUsedAt: '' };
+      if (row) await db().collection(KEYS).update(row.id, saved);
+      else await db().collection(KEYS).create({ siteKey: env('SITE_KEY'), ...saved });
       res.set('Cache-Control', 'no-store').json({ key });
     } catch (error) {
       console.error('[automation] key:', error instanceof Error ? error.message : error);
       res.status(500).json({ error: 'The key could not be made. Try again.' });
+    }
+  });
+
+  app.delete('/api/editor/automation/key', requireEditor, async (_req, res) => {
+    if (!env('SITE_KEY')) return res.status(503).json({ error: NOT_AVAILABLE });
+    try {
+      const row = await savedKey();
+      if (row) await db().collection(KEYS).delete(row.id);
+      res.json({ ok: true });
+    } catch (error) {
+      console.error('[automation] key delete:', error instanceof Error ? error.message : error);
+      res.status(500).json({ error: 'The key could not be deleted. Try again.' });
     }
   });
 
@@ -184,6 +200,9 @@ export function registerAutomationProducts(app, { db, requireEditor, syncStripe 
       const given = String(req.headers['x-automation-key'] || '');
       const row = given ? await savedKey() : undefined;
       if (!row || !crypto.timingSafeEqual(Buffer.from(fingerprint(given)), Buffer.from(row.keyHash))) return res.status(401).json({ error: 'Not allowed.' });
+      // A failure to note the time must not stop the product from being added.
+      await db().collection(KEYS).update(row.id, { lastUsedAt: new Date().toISOString() })
+        .catch((error) => console.error('[automation] last used:', error instanceof Error ? error.message : error));
       const body = req.body || {};
       const data = checked(body);
       const siteKey = env('SITE_KEY');

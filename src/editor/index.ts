@@ -12,6 +12,6 @@ export { TablePager } from '../frame/TablePager';
 export { FlyerList } from './FlyerList';
 export type { FlyerSummary } from './FlyerList';
 export { AutomationEditor } from './AutomationEditor';
-export type { AutomationAdapter } from './AutomationEditor';
+export type { AutomationAdapter, AutomationKeyInfo } from './AutomationEditor';
 export { ProductsEditor } from './ProductsEditor';
 export type { ProductItem, ProductChoice, ProductInput, ProductsAdapter } from './ProductsEditor';
