@@ -8,18 +8,23 @@
 // Look: the website template's own look (font-header, brand-gold, theme text and card colors), like the other blocks in siteBlocks.tsx.
 import { useEffect, useState } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
+import { Button } from '@/components/ui/button';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 // choices = sizes or packs, each with its own price; colors = names only (no price). Both are optional.
 export type ShopChoice = { name: string; price: number };
 export type ShopProduct = { id: string; name: string; description: string; price: number; imageUrl: string | null; choices?: ShopChoice[]; colors?: string[] };
-export type ShopSelection = { choice?: string; color?: string };
+export type ShopDelivery = 'ship' | 'pickup';
+export type ShopSelection = { choice?: string; color?: string; delivery?: ShopDelivery };
 export type ShopViewMode = 'grid' | 'list';
 export interface ShopAdapter {
   // Active products for this site, in the owner's order.
   loadProducts: () => Promise<ShopProduct[]>;
   // The layout the owner chose in the site's Settings, or null when none is saved.
   loadViewMode: () => Promise<ShopViewMode | null>;
+  // true = Buy first asks Ship it or Local pickup, and startCheckout gets the answer as selection.delivery.
+  delivery?: boolean;
   // Starts checkout for one product (with the size or pack and the color the buyer picked, when it has them) and returns the payment page address.
   startCheckout: (productId: string, selection?: ShopSelection) => Promise<string>;
 }
@@ -38,6 +43,7 @@ function ShopSection({ heading, layout, shop, isEditing, wholePicture }: ShopPro
   const [buyingId, setBuyingId] = useState<string | null>(null);
   const [picks, setPicks] = useState<Record<string, ShopSelection>>({});
   const [error, setError] = useState<string | null>(null);
+  const [asking, setAsking] = useState<ShopProduct | null>(null);
 
   useEffect(() => {
     let live = true;
@@ -46,15 +52,17 @@ function ShopSection({ heading, layout, shop, isEditing, wholePicture }: ShopPro
     return () => { live = false; };
   }, [shop]);
 
-  const handleBuy = async (product: ShopProduct) => {
+  const handleBuy = async (product: ShopProduct, delivery?: ShopDelivery) => {
     if (isEditing) return;
     const pick = picks[product.id] || {};
     if (product.choices?.length && !pick.choice) return setError(`Choose a size or pack for ${product.name} first.`);
     if (product.colors?.length && !pick.color) return setError(`Choose a color for ${product.name} first.`);
     setError(null);
+    if (shop.delivery && !delivery) return setAsking(product);
+    setAsking(null);
     setBuyingId(product.id);
     try {
-      window.location.href = await shop.startCheckout(product.id, pick);
+      window.location.href = await shop.startCheckout(product.id, delivery ? { ...pick, delivery } : pick);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Something went wrong starting checkout.');
       setBuyingId(null);
@@ -121,6 +129,15 @@ function ShopSection({ heading, layout, shop, isEditing, wholePicture }: ShopPro
   return (
     <div className="animate-fade-in">
       {title}
+      {shop.delivery && (
+        <Dialog open={!!asking} onOpenChange={(open) => { if (!open) setAsking(null); }}>
+          <DialogContent className="sm:max-w-sm">
+            <DialogHeader><DialogTitle>{asking?.name}</DialogTitle></DialogHeader>
+            <Button type="button" size="lg" className="w-full h-12" onClick={() => asking && handleBuy(asking, 'ship')}>Ship it</Button>
+            <Button type="button" size="lg" variant="outline" className="w-full h-12" onClick={() => asking && handleBuy(asking, 'pickup')}>Local pickup</Button>
+          </DialogContent>
+        </Dialog>
+      )}
       {showSamples && <p className="mb-8 text-center text-sm text-theme-muted">Sample products shown in the editor until your shop has products.</p>}
       {error && (
         <div className="mb-8 max-w-2xl mx-auto border border-destructive/30 bg-destructive/5 p-4 rounded-lg text-destructive text-sm text-center">{error}</div>
