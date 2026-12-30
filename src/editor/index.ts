@@ -14,6 +14,6 @@ export type { FlyerSummary } from './FlyerList';
 export { AutomationEditor } from './AutomationEditor';
 export type { AutomationAdapter, AutomationKeyInfo } from './AutomationEditor';
 export { ProductsEditor } from './ProductsEditor';
-export type { ProductItem, ProductChoice, ProductInput, ProductsAdapter } from './ProductsEditor';
+export type { ProductItem, ProductChoice, ProductInput, ProductsAdapter, QuickProductInput } from './ProductsEditor';
 export { OrdersPage } from './OrdersPage';
 export type { OrderItem, OrdersAdapter, NewOrder, OrderProduct } from './OrdersPage';

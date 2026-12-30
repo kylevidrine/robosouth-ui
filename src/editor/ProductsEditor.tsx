@@ -54,6 +54,16 @@ export interface ProductInput {
   sortOrder: number;
 }
 
+// The short Add form (photo, name, description, price, shipping) for a site whose new products go through its own
+// automation instead of straight into the shop.
+export interface QuickProductInput {
+  photo: File;
+  name: string;
+  description: string;
+  price: number;
+  shipping: number;
+}
+
 // The site's calls to its own server (which holds the write key and always limits them to this site's products).
 // Each throws with a readable message.
 export interface ProductsAdapter {
@@ -61,6 +71,8 @@ export interface ProductsAdapter {
   create: (input: ProductInput) => Promise<ProductItem>;
   update: (id: string, input: Partial<ProductInput>) => Promise<ProductItem>;
   delete: (id: string) => Promise<void>;
+  // When given, Add product opens the short form and sends it here (Edit is unchanged).
+  quickAdd?: (input: QuickProductInput) => Promise<void>;
   // The site's picture library, used to choose or upload a product picture.
   media: MediaLibrary;
 }
@@ -172,9 +184,19 @@ export function ProductsEditor({ products, onBack }: { products: ProductsAdapter
         <TablePager page={current} pageSize={pageSize} total={filtered.length} onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
       </div>
 
+      {products.quickAdd && (
+        <QuickAddDialog
+          key={editing === null ? 'quick' : 'quick-closed'}
+          open={editing === null}
+          quickAdd={products.quickAdd}
+          onClose={() => setEditing(undefined)}
+          onSaved={() => { setEditing(undefined); setSearch(''); setPage(1); toast.success('Added.'); load(); }}
+        />
+      )}
+
       <ProductDialog
         key={editing === undefined ? 'closed' : editing === null ? 'new' : editing.id}
-        open={editing !== undefined}
+        open={editing !== undefined && !(editing === null && products.quickAdd)}
         product={editing ?? null}
         defaultOrder={nextOrder}
         products={products}
@@ -322,6 +344,76 @@ function ProductDialog({ open, product, defaultOrder, products, onClose, onSaved
         <DialogFooter>
           <Button variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
           <Button disabled={saving || uploading} onClick={save}>{saving ? 'Saving…' : uploading ? 'Uploading…' : 'Save'}</Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+function QuickAddDialog({ open, quickAdd, onClose, onSaved }: {
+  open: boolean;
+  quickAdd: (input: QuickProductInput) => Promise<void>;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [photo, setPhoto] = useState<File | null>(null);
+  const [name, setName] = useState('');
+  const [description, setDescription] = useState('');
+  const [price, setPrice] = useState('');
+  const [shipping, setShipping] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const add = async () => {
+    if (!photo) return setFormError('Choose a photo.');
+    if (!name.trim()) return setFormError('Enter the product name.');
+    if (!description.trim()) return setFormError('Enter the description.');
+    if (!PRICE.test(price.trim()) || Number(price) <= 0) return setFormError('Enter the price in dollars, for example 12 or 12.50.');
+    if (!PRICE.test(shipping.trim())) return setFormError('Enter the shipping in dollars, for example 5.');
+    setSaving(true);
+    setFormError(null);
+    try {
+      await quickAdd({ photo, name: name.trim(), description: description.trim(), price: Number(price), shipping: Number(shipping) });
+      onSaved();
+    } catch (e) {
+      setFormError(message(e, 'The product could not be added. Try again.'));
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  return (
+    <Dialog open={open} onOpenChange={(o) => { if (!o && !saving) onClose(); }}>
+      <DialogContent aria-describedby={undefined} className="sm:max-w-lg max-h-[90dvh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle>Add a product</DialogTitle>
+        </DialogHeader>
+        <div className="flex flex-col gap-4">
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="quick-photo">Photo</Label>
+            <Input id="quick-photo" type="file" accept=".jpg,.jpeg,.png" disabled={saving} onChange={(e) => setPhoto(e.target.files?.[0] ?? null)} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="quick-name">Name</Label>
+            <Input id="quick-name" value={name} disabled={saving} onChange={(e) => setName(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="quick-description">Description (255 letters max)</Label>
+            <Textarea id="quick-description" rows={4} maxLength={255} value={description} disabled={saving} onChange={(e) => setDescription(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="quick-price">Price</Label>
+            <Input id="quick-price" inputMode="decimal" value={price} disabled={saving} onChange={(e) => setPrice(e.target.value)} />
+          </div>
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="quick-shipping">Shipping</Label>
+            <Input id="quick-shipping" inputMode="decimal" value={shipping} disabled={saving} onChange={(e) => setShipping(e.target.value)} />
+          </div>
+          {formError && <p className="text-sm text-destructive">{formError}</p>}
+        </div>
+        <DialogFooter>
+          <Button variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
+          <Button disabled={saving} onClick={add}>{saving ? 'Adding…' : 'Add'}</Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
