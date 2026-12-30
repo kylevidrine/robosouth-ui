@@ -1,12 +1,16 @@
-// The orders screen (/edit?part=orders): the owner's orders, newest first, to look at only. A searchable list (25 per page
+// The orders screen (/edit?part=orders): the owner's orders, newest first. A site whose adapter gives `add` also gets an
+// "Add order" form for orders taken by hand. A searchable list (25 per page
 // by default, shared TablePager) with one card per order. Takes the site's call as a prop and never fetches on its own, so
-// each site decides where its orders are kept. Stock shadcn Card, Button, Input, Badge and the shared TablePager.
+// each site decides where its orders are kept. Stock shadcn Card, Button, Input, Label, Select, Badge and the
+// shared TablePager.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TablePager } from '../frame/TablePager';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 
 export interface OrderItem {
   id: string;
@@ -21,6 +25,8 @@ export interface OrderItem {
   status: string;
   paid: boolean;
   waitingOn: string;
+  // How an order taken by hand was paid; '' or missing when not written down.
+  paidWith?: string;
   phone: string;
   email: string;
   street: string;
@@ -34,6 +40,123 @@ export interface OrderItem {
 // The site's call to its own server. It throws with a readable message.
 export interface OrdersAdapter {
   list: () => Promise<OrderItem[]>;
+  // Saves an order taken by hand. Without it there is no "Add order" button.
+  add?: (order: NewOrder) => Promise<void>;
+  // The products the form picks from. Without it (or if it fails) items are typed.
+  products?: () => Promise<OrderProduct[]>;
+}
+
+export interface OrderProduct {
+  name: string;
+  price: number | null;
+}
+
+export interface NewOrder {
+  name: string;
+  phone: string;
+  items: string;
+  amount: string;
+  paidWith: string;
+}
+
+const PAID_WITH = ['Cash', 'Zelle', 'Venmo', 'Not paid yet'];
+const EMPTY: NewOrder = { name: '', phone: '', items: '', amount: '', paidWith: '' };
+
+interface Line { name: string; price: number | null; qty: string }
+const count = (qty: string) => Math.max(1, Math.floor(Number(qty)) || 1);
+// Written the same way website orders are: "1 Product name; 2 Other name", so sales can be counted by name.
+const written = (lines: Line[]) => lines.map((l) => `${count(l.qty)} ${l.name}`).join('; ');
+const total = (lines: Line[]) => {
+  const sum = lines.reduce((n, l) => n + (l.price ?? 0) * count(l.qty), 0);
+  return sum > 0 ? sum.toFixed(2) : '';
+};
+
+function AddOrder({ add, products, onSaved, onCancel }: { add: (order: NewOrder) => Promise<void>; products?: () => Promise<OrderProduct[]>; onSaved: () => void; onCancel: () => void }) {
+  const [order, setOrder] = useState<NewOrder>(EMPTY);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [list, setList] = useState<OrderProduct[]>([]);
+  const [lines, setLines] = useState<Line[]>([]);
+  const [find, setFind] = useState('');
+  // The amount follows the picked prices until the owner types their own.
+  const [typedAmount, setTypedAmount] = useState(false);
+  const set = (field: keyof NewOrder) => (value: string) => setOrder((o) => ({ ...o, [field]: value }));
+  useEffect(() => { products?.().then(setList).catch((e) => setError(e instanceof Error && e.message ? e.message : 'The products could not be loaded.')); }, [products]);
+  const change = (next: Line[]) => {
+    setLines(next);
+    setOrder((o) => ({ ...o, items: written(next), amount: typedAmount ? o.amount : total(next) }));
+  };
+  const pick = (name: string, price: number | null) => {
+    const at = lines.findIndex((l) => l.name === name);
+    change(at < 0 ? [...lines, { name, price, qty: '1' }] : lines.map((l, i) => (i === at ? { ...l, qty: String(count(l.qty) + 1) } : l)));
+    setFind('');
+  };
+  const typed = find.trim().replace(/;/g, ',');
+  const matches = typed ? list.filter((p) => p.name.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 8) : [];
+  const listed = list.some((p) => p.name.toLowerCase() === typed.toLowerCase());
+  const ready = Boolean(order.name.trim() && order.items.trim() && order.amount.trim() && order.paidWith);
+  const save = () => {
+    setBusy(true);
+    setError(null);
+    add(order)
+      .then(onSaved)
+      .catch((e) => { setError(e instanceof Error && e.message ? e.message : 'The order could not be saved. Try again.'); setBusy(false); });
+  };
+  return (
+    <div className="min-h-dvh bg-background text-foreground flex justify-center px-4 py-10">
+      <form className="w-full max-w-md flex flex-col gap-4" onSubmit={(e) => { e.preventDefault(); if (ready && !busy) save(); }}>
+        <div className="flex items-center justify-between gap-4">
+          <h1 className="text-2xl font-bold">Add order</h1>
+          <Button type="button" variant="outline" size="sm" onClick={onCancel}>Cancel</Button>
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="order-name">Name</Label>
+          <Input id="order-name" value={order.name} onChange={(e) => set('name')(e.target.value)} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="order-phone">Phone</Label>
+          <Input id="order-phone" type="tel" inputMode="tel" value={order.phone} onChange={(e) => set('phone')(e.target.value)} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="order-items">Items</Label>
+          {lines.map((l, i) => (
+            <div key={l.name} className="flex items-center gap-2">
+              <span className="min-w-0 flex-1 break-words text-sm">{l.name}</span>
+              <Input type="number" inputMode="numeric" min="1" step="1" className="w-16" aria-label={`Quantity of ${l.name}`} value={l.qty}
+                onChange={(e) => change(lines.map((x, j) => (j === i ? { ...x, qty: e.target.value } : x)))} />
+              <Button type="button" variant="outline" size="sm" onClick={() => change(lines.filter((_, j) => j !== i))}>Remove</Button>
+            </div>
+          ))}
+          <Input id="order-items" placeholder="Search products" value={find} onChange={(e) => setFind(e.target.value)}
+            onKeyDown={(e) => { if (e.key === 'Enter') e.preventDefault(); }} />
+          {matches.map((p) => (
+            <Button key={p.name} type="button" variant="outline" className="h-auto justify-between gap-2 whitespace-normal py-2 text-left" onClick={() => pick(p.name, p.price)}>
+              <span className="min-w-0 break-words">{p.name}</span>
+              {p.price !== null && <span>{money(p.price)}</span>}
+            </Button>
+          ))}
+          {typed && !listed && (
+            <Button type="button" variant="secondary" className="h-auto whitespace-normal py-2" onClick={() => pick(typed, null)}>Add “{typed}”</Button>
+          )}
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="order-amount">Amount</Label>
+          <Input id="order-amount" type="number" inputMode="decimal" min="0" step="0.01" value={order.amount} onChange={(e) => { setTypedAmount(e.target.value !== ''); set('amount')(e.target.value); }} />
+        </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="order-paid-with">How they paid</Label>
+          <Select value={order.paidWith} onValueChange={(v) => set('paidWith')(String(v ?? ''))}>
+            <SelectTrigger id="order-paid-with" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {PAID_WITH.map((p) => <SelectItem key={p} value={p}>{p}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        {error && <p className="text-destructive">{error}</p>}
+        <Button type="submit" disabled={!ready || busy}>{busy ? 'Saving…' : 'Add order'}</Button>
+      </form>
+    </div>
+  );
 }
 
 const money = (n: number) => `$${n.toFixed(2)}`;
@@ -44,6 +167,7 @@ export function OrdersPage({ orders, onBack, timeZone = 'America/Chicago' }: { o
   const [search, setSearch] = useState('');
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(25);
+  const [adding, setAdding] = useState(false);
 
   const load = useCallback(() => {
     setError(null);
@@ -66,6 +190,10 @@ export function OrdersPage({ orders, onBack, timeZone = 'America/Chicago' }: { o
   const shown = filtered.slice((current - 1) * pageSize, current * pageSize);
   const when = (iso: string) => new Date(iso).toLocaleString('en-US', { timeZone, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
 
+  if (adding && orders.add) {
+    return <AddOrder add={orders.add} products={orders.products} onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); setSearch(''); setPage(1); load(); }} />;
+  }
+
   return (
     <div className="min-h-dvh bg-background text-foreground flex justify-center px-4 py-10">
       <div className="w-full max-w-5xl flex flex-col gap-4">
@@ -73,6 +201,7 @@ export function OrdersPage({ orders, onBack, timeZone = 'America/Chicago' }: { o
           <h1 className="text-2xl font-bold">Orders</h1>
           <Button variant="outline" size="sm" onClick={onBack}>Back to pages</Button>
         </div>
+        {orders.add && <Button className="self-start" onClick={() => setAdding(true)}>Add order</Button>}
         <Input placeholder="Search orders" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} />
         {error && (
           <div className="flex flex-wrap items-center gap-2">
@@ -105,6 +234,7 @@ export function OrdersPage({ orders, onBack, timeZone = 'America/Chicago' }: { o
                     {o.shipping !== null && <p className="text-sm text-muted-foreground">Shipping {money(o.shipping)}</p>}
                     <div className="flex flex-wrap gap-1 sm:justify-end">
                       <Badge variant={o.paid ? 'default' : 'destructive'}>{o.paid ? 'Paid' : 'Not paid'}</Badge>
+                      {o.paidWith && o.paid && <Badge variant="outline">{o.paidWith}</Badge>}
                       {o.status && <Badge variant="secondary">{o.status}</Badge>}
                       {o.waitingOn && <Badge variant="outline">Waiting on {o.waitingOn.toLowerCase()}</Badge>}
                     </div>
