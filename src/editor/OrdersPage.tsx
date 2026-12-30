@@ -5,6 +5,7 @@
 // shared TablePager.
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { TablePager } from '../frame/TablePager';
+import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -35,6 +36,8 @@ export interface OrderItem {
   state: string;
   zip: string;
   notes: string;
+  // Whether this order can be deleted (only the site knows).
+  canDelete?: boolean;
 }
 
 // The site's call to its own server. It throws with a readable message.
@@ -44,6 +47,8 @@ export interface OrdersAdapter {
   add?: (order: NewOrder) => Promise<void>;
   // The products the form picks from. Without it (or if it fails) items are typed.
   products?: () => Promise<OrderProduct[]>;
+  // Deletes an order. Without it there is no "Delete" button.
+  remove?: (id: string) => Promise<void>;
 }
 
 export interface OrderProduct {
@@ -169,6 +174,10 @@ export function OrdersPage({ orders, onBack, timeZone = 'America/Chicago' }: { o
   const [pageSize, setPageSize] = useState(25);
   const [adding, setAdding] = useState(false);
 
+  const [deleting, setDeleting] = useState<OrderItem | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
+
   const load = useCallback(() => {
     setError(null);
     orders.list()
@@ -189,6 +198,17 @@ export function OrdersPage({ orders, onBack, timeZone = 'America/Chicago' }: { o
   const current = Math.min(page, pageCount);
   const shown = filtered.slice((current - 1) * pageSize, current * pageSize);
   const when = (iso: string) => new Date(iso).toLocaleString('en-US', { timeZone, month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' });
+
+  const confirmDelete = () => {
+    if (!deleting || !orders.remove) return;
+    const { id } = deleting;
+    setBusy(true);
+    setDeleteError(null);
+    orders.remove(id)
+      .then(() => { setItems((list) => (list || []).filter((o) => o.id !== id)); setDeleting(null); })
+      .catch((e) => setDeleteError(e instanceof Error && e.message ? e.message : 'The order could not be deleted. Try again.'))
+      .finally(() => setBusy(false));
+  };
 
   if (adding && orders.add) {
     return <AddOrder add={orders.add} products={orders.products} onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); setSearch(''); setPage(1); load(); }} />;
@@ -238,6 +258,7 @@ export function OrdersPage({ orders, onBack, timeZone = 'America/Chicago' }: { o
                       {o.status && <Badge variant="secondary">{o.status}</Badge>}
                       {o.waitingOn && <Badge variant="outline">Waiting on {o.waitingOn.toLowerCase()}</Badge>}
                     </div>
+                    {orders.remove && o.canDelete && <Button variant="destructive" size="sm" className="self-start sm:self-end" onClick={() => { setDeleteError(null); setDeleting(o); }}>Delete</Button>}
                   </div>
                 </CardContent>
               </Card>
@@ -245,6 +266,19 @@ export function OrdersPage({ orders, onBack, timeZone = 'America/Chicago' }: { o
           })}
         </div>
         <TablePager page={current} pageSize={pageSize} total={filtered.length} onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
+        <AlertDialog open={deleting !== null} onOpenChange={(open) => { if (!open && !busy) setDeleting(null); }}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete this order?</AlertDialogTitle>
+              <AlertDialogDescription>{deleting ? [deleting.name, deleting.items].filter(Boolean).join(': ') : ''}</AlertDialogDescription>
+            </AlertDialogHeader>
+            {deleteError && <p className="text-destructive">{deleteError}</p>}
+            <AlertDialogFooter>
+              <AlertDialogCancel disabled={busy}>Cancel</AlertDialogCancel>
+              <Button variant="destructive" disabled={busy} onClick={confirmDelete}>{busy ? 'Deleting…' : 'Delete'}</Button>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
       </div>
     </div>
   );
