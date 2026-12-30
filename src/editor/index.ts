@@ -15,3 +15,5 @@ export { AutomationEditor } from './AutomationEditor';
 export type { AutomationAdapter, AutomationKeyInfo } from './AutomationEditor';
 export { ProductsEditor } from './ProductsEditor';
 export type { ProductItem, ProductChoice, ProductInput, ProductsAdapter } from './ProductsEditor';
+export { OrdersPage } from './OrdersPage';
+export type { OrderItem, OrdersAdapter } from './OrdersPage';
