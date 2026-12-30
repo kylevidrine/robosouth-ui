@@ -46,6 +46,7 @@
       "types": "./src/page-access.d.ts",
       "default": "./src/page-access.js"
     },
+    "./fcm": { "types": "./src/fcm.d.ts", "default": "./src/fcm.js" },
     "./apple": {
       "types": "./src/apple.d.ts",
       "default": "./src/apple.js"
