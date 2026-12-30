@@ -37,7 +37,7 @@ export type { LinkCardsProps, LinkCardItem } from './LinkCards';
 export type { ContactCardProps, ContactCardLink } from './ContactCard';
 export type { IntroCardProps } from './IntroCard';
 export type { HighlightCardsProps, HighlightItem } from './HighlightCards';
-export type { ShopProps, ShopAdapter, ShopProduct, ShopViewMode, ShopChoice, ShopSelection } from './Shop';
+export type { ShopProps, ShopAdapter, ShopProduct, ShopViewMode, ShopChoice, ShopSelection, ShopCart, ShopCartItem, ShopCartQuote, ShopCartPanelProps } from './Shop';
 export type { PageHeadingProps } from './PageHeading';
 export type { PointListProps, PointItem } from './PointList';
 export type { PriceCardsProps, PricePlan } from './PriceCards';

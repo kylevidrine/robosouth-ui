@@ -6,7 +6,7 @@
 // There are two blocks: V1 (createShopBlock), and V2 (createShopV2Block), which is the same except that in the grid each
 // picture sits in a same-size square and the whole picture shows, never cropped or stretched.
 // Look: the website template's own look (font-header, brand-gold, theme text and card colors), like the other blocks in siteBlocks.tsx.
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -21,7 +21,28 @@ export type ShopSelection = { choice?: string; color?: string; delivery?: ShopDe
 // The pre-order sentence for each choice. The pop-up shows one note, below both buttons (ship, else pickup). Empty = nothing is shown.
 export type ShopPreorder = { ship: string; pickup: string };
 export type ShopViewMode = 'grid' | 'list';
+// The cart (optional). The server behind quote and checkout works out every price and the one shipping charge.
+export type ShopCartItem = { productId: string; choice?: string; color?: string; qty: number };
+// lines follow the items' order. shipping null = 'ship' is not possible; unshippable then names the items.
+export type ShopCartQuote = { lines: { price: number }[]; subtotal: number; shipping: number | null; unshippable: string[] };
+export type ShopCartPanelProps = {
+  cart: ShopCart; items: ShopCartItem[]; products: ShopProduct[]; notice: string | null; onChange: (items: ShopCartItem[]) => void;
+  blockId: string; note?: string; open: boolean; onOpenChange: (open: boolean) => void;
+};
+export interface ShopCart {
+  // ShopCartPanel from '@robosouth/ui/shop-cart'; handed in so a site without a cart needs nothing extra.
+  Panel: ComponentType<ShopCartPanelProps>;
+  // Where this site's cart is kept in the buyer's browser.
+  storageKey: string;
+  // The most items one order holds, counting quantities, and what the buyer is told on trying to add more.
+  limit: { items: number; message: string };
+  quote: (items: ShopCartItem[], delivery: ShopDelivery) => Promise<ShopCartQuote>;
+  // Returns the payment page address.
+  checkout: (items: ShopCartItem[], delivery: ShopDelivery, blockId: string) => Promise<string>;
+}
 export interface ShopAdapter {
+  // Given = products get "Add to cart" and are paid for together. Left out (the default) = a Buy button on each.
+  cart?: ShopCart;
   // Active products for this site, in the owner's order.
   loadProducts: () => Promise<ShopProduct[]>;
   // The layout the owner chose in the site's Settings, or null when none is saved.
@@ -36,6 +57,19 @@ export interface ShopAdapter {
 }
 // layout 'site' = follow the owner's Settings choice; 'grid' / 'list' = fixed by this block.
 export type ShopProps = { heading: string; layout: 'site' | ShopViewMode; preorderShip?: string; preorderPickup?: string };
+
+const countOf = (list: ShopCartItem[]) => list.reduce((n, i) => n + i.qty, 0);
+
+function savedCart(cart?: ShopCart): ShopCartItem[] {
+  if (!cart) return [];
+  const key = cart.storageKey;
+  try {
+    const list = JSON.parse(window.localStorage.getItem(key) || '[]');
+    const good: ShopCartItem[] = Array.isArray(list) ? list.filter((i) => i && typeof i.productId === 'string' && Number.isInteger(i.qty) && i.qty > 0) : [];
+    // A cart saved with more than the limit starts over.
+    return countOf(good) <= cart.limit.items ? good : [];
+  } catch { return []; }
+}
 
 const SAMPLE_PRODUCTS: ShopProduct[] = [
   { id: 'sample-1', name: 'Sample product', description: 'Your products from the shop list appear here, with their picture, price and Buy button.', price: 25, imageUrl: null },
@@ -53,6 +87,21 @@ function ShopSection({ heading, layout, shop, isEditing, wholePicture, preorderS
   const [picks, setPicks] = useState<Record<string, ShopSelection>>({});
   const [error, setError] = useState<string | null>(null);
   const [asking, setAsking] = useState<ShopProduct | null>(null);
+
+  const [items, setItems] = useState<ShopCartItem[]>(() => savedCart(shop.cart));
+  const [cartOpen, setCartOpen] = useState(false);
+  // Only items still on sale. The same list until something changes, so the panel asks for the total only then.
+  const cartItems = useMemo(() => items.filter((i) => products?.some((p) => p.id === i.productId)), [items, products]);
+
+  const [notice, setNotice] = useState<string | null>(null);
+
+  // Every change to the cart comes through here, so the limit holds however an item is added.
+  const changeCart = (next: ShopCartItem[]) => {
+    if (shop.cart && countOf(next) > shop.cart.limit.items && countOf(next) > countOf(cartItems)) return setNotice(shop.cart.limit.message);
+    setNotice(null);
+    setItems(next);
+    if (shop.cart) try { window.localStorage.setItem(shop.cart.storageKey, JSON.stringify(next)); } catch { /* private browsing: the cart lasts for this visit */ }
+  };
 
   useEffect(() => {
     let live = true;
@@ -76,6 +125,17 @@ function ShopSection({ heading, layout, shop, isEditing, wholePicture, preorderS
       setError(err instanceof Error && err.message ? err.message : 'Something went wrong starting checkout.');
       setBuyingId(null);
     }
+  };
+
+  const addToCart = (product: ShopProduct) => {
+    if (isEditing) return;
+    const { choice, color } = picks[product.id] || {};
+    if (product.choices?.length && !choice) return setError(`Choose a size or pack for ${product.name} first.`);
+    if (product.colors?.length && !color) return setError(`Choose a color for ${product.name} first.`);
+    const at = cartItems.findIndex((i) => i.productId === product.id && i.choice === choice && i.color === color);
+    setError(null);
+    changeCart(at < 0 ? [...cartItems, { productId: product.id, choice, color, qty: 1 }] : cartItems.map((i, n) => (n === at ? { ...i, qty: i.qty + 1 } : i)));
+    setCartOpen(true);
   };
 
   if (products === null) return <div className="text-theme-text text-center py-20">Loading...</div>;
@@ -124,7 +184,9 @@ function ShopSection({ heading, layout, shop, isEditing, wholePicture, preorderS
     </div>
   ) : null;
 
-  const buyButton = (product: ShopProduct, extra: string) => (
+  const buyButton = (product: ShopProduct, extra: string) => shop.cart ? (
+    <Button type="button" size="lg" className={extra} onClick={() => addToCart(product)}>Add to cart</Button>
+  ) : (
     <button
       type="button"
       onClick={() => handleBuy(product)}
@@ -148,6 +210,9 @@ function ShopSection({ heading, layout, shop, isEditing, wholePicture, preorderS
             {(shipNote || pickupNote) && <p className="text-center text-sm text-muted-foreground">{shipNote || pickupNote}</p>}
           </DialogContent>
         </Dialog>
+      )}
+      {shop.cart && !isEditing && (
+        <shop.cart.Panel cart={shop.cart} items={cartItems} products={list} notice={notice} onChange={changeCart} blockId={blockId} note={shipNote || pickupNote} open={cartOpen} onOpenChange={(open: boolean) => { setCartOpen(open); if (!open) setNotice(null); }} />
       )}
       {showSamples && <p className="mb-8 text-center text-sm text-theme-muted">Sample products shown in the editor until your shop has products.</p>}
       {error && (
