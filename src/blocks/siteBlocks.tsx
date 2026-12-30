@@ -7,7 +7,7 @@
 // Look: the website template's own look (font-header, brand-gold and the site theme colors), which every template
 // site gets from its saved site colors (see siteTheme.tsx). This is the website template's design, not app chrome, so it is the one place in
 // this package where those classes are used (like the brand buttons in SignInButtons.tsx).
-// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, ShopV2, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, SplitSection, CustomForm, BirthdayTicker, AlertTicker, PoweredByAI, ShippingLabel, CustomerList, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, Directory, ConnectionsList): never rename them.
+// Saved pages store the block names below (Hero, AboutSection, TextSection, Image, Calendar, WeekGuide, Gallery, Albums, Videos, ContactForm, EmbeddedForm, Share, Shop, ShopV2, UpdatesLog, ContactSection, SupportCard, WidgetStack, LinkCards, ContactCard, IntroCard, HighlightCards, PageHeading, PointList, PriceCards, Callout, ThankYou, SplitSection, CustomForm, BirthdayTicker, AlertTicker, PoweredByAI, ShippingLabel, CustomerList, SolutionList, Calculator, SponsorRequest, AppDocument, ShareLink, RouteSelector, MyTools, ArtistSignup, VenueSignup, ArtistVenueSignup, Directory, ConnectionsList): never rename them.
 // Takes everything site-specific as options: link component (the site's router), editor preview frame, media library,
 // and the data for the live sections. Every block is offered on every site. Never fetches on its own (the one exception is
 // CustomForm.tsx, which sends to the webhook address the owner types into the block).
@@ -29,6 +29,7 @@ import { pageHeadingBlock, type PageHeadingProps } from './PageHeading';
 import { pointListBlock, type PointListProps } from './PointList';
 import { createPriceCardsBlock, type PriceCardsProps } from './PriceCards';
 import { createCalloutBlock, type CalloutProps } from './Callout';
+import { createThankYouBlock, type ThankYouProps } from './ThankYou';
 import { shareBlock, type ShareProps } from './Share';
 import { updatesLogBlock, type UpdatesLogProps } from './UpdatesLog';
 import { showChoices } from './showChoices';
@@ -91,6 +92,7 @@ export type SiteBlockProps = {
   PointList: PointListProps;
   PriceCards: PriceCardsProps;
   Callout: CalloutProps;
+  ThankYou: ThankYouProps;
   Share: ShareProps;
   Shop: ShopProps;
   ShopV2: ShopProps;
@@ -325,6 +327,7 @@ export function createSiteBlocks({
   components.PointList = pointListBlock;
   components.PriceCards = createPriceCardsBlock(Link, sponsor);
   components.Callout = createCalloutBlock(Link);
+  components.ThankYou = createThankYouBlock(Link);
   components.BirthdayTicker = createBirthdayTickerBlock(birthdayMessage);
   components.AlertTicker = createAlertTickerBlock(alertMessage, alertSample);
   components.PoweredByAI = poweredByAIBlock;
