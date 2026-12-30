@@ -1,7 +1,7 @@
 // The Payments page every app shares: a company chooses Stripe or Square (and test or live), connects its own account,
-// can disconnect and reconnect, and sees its recent payments. A beta business is put straight on Stripe test mode by the
+// switches between test and live (each keeps its own connection), can disconnect and reconnect, and sees its recent payments. A beta business is put straight on Stripe test mode by the
 // service and never sees the choice. Phone: one column, full-width buttons. Desktop: a
-// centered column. Stock shadcn Card, Badge, Button, Select, Label, Input, Alert and the shared TablePager. Needs
+// centered column. Stock shadcn Card, Badge, Button, Select, Switch, Label, Input, AlertDialog and the shared TablePager. Needs
 // @stripe/connect-js and @stripe/react-connect-js in the app (see StripeConnectSection). The app gives it functions
 // that call its own server; this piece never fetches, never stores anything and never names an app.
 import { useCallback, useEffect, useMemo, useState } from 'react';
@@ -11,6 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Switch } from '@/components/ui/switch';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -58,6 +59,8 @@ export type PaymentsApi = {
   startSquare: () => Promise<{ url: string }>;
   disconnectSquare: () => Promise<void>;
   getSummary: () => Promise<PaymentsSummary>;
+  // Switches the company between test and live. The app's server must check who is asking. Without it there is no switch.
+  setMode?: (mode: PaymentMode) => Promise<void>;
 };
 
 const NAMES: Record<PaymentProvider, string> = { stripe: 'Stripe', square: 'Square' };
@@ -142,6 +145,7 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
   const [busy, setBusy] = useState(false);
   const [changing, setChanging] = useState(false);
   const [confirmSquare, setConfirmSquare] = useState(false);
+  const [confirmLive, setConfirmLive] = useState(false);
 
   const refresh = useCallback(async () => {
     try { setStatus(await api.getStatus()); setError(null); } catch (e) { setError(message(e, 'Could not load your payment settings.')); }
@@ -169,8 +173,10 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
   const ready = (provider === 'square' && Boolean(status?.square?.connected)) || (provider === 'stripe' && Boolean(status?.stripe?.hasAccount));
   useEffect(() => {
     if (!ready) return;
-    api.getSummary().then(setSummary).catch((e) => setError(message(e, 'Could not load your payments.')));
-  }, [api, ready, status?.paused]);
+    let current = true;
+    api.getSummary().then((s) => { if (current) setSummary(s); }).catch((e) => { if (current) setError(message(e, 'Could not load your payments.')); });
+    return () => { current = false; };
+  }, [api, ready, status?.paused, status?.mode]);
 
   const run = async (work: () => Promise<void>, failed: string) => {
     setBusy(true);
@@ -180,7 +186,18 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
   const choose = (p: PaymentProvider, m: PaymentMode) => run(async () => { await api.chooseProvider(p, m); setPublishableKey(null); setChanging(false); await refresh(); }, 'Could not save your choice.');
   const setPaused = async (paused: boolean) => { try { await api.setPaused(paused); await refresh(); toast.success(paused ? 'Payments disconnected.' : 'Payments reconnected.'); } catch (e) { toast.error(message(e, 'Could not update your payments.')); } };
 
+  // Everything on screen belongs to one side, so it is all loaded again after a switch.
+  const switchMode = (m: PaymentMode) => run(async () => {
+    await api.setMode?.(m);
+    const next = await api.getStatus();
+    setSummary(null);
+    setPublishableKey(null);
+    setStatus(next);
+    toast.success(m === 'live' ? 'Switched to Live.' : 'Switched to Test.');
+  }, 'Could not switch between test and live.');
+
   const stripeDone = Boolean(status?.stripe?.chargesEnabled);
+  const connected = provider === 'stripe' ? stripeDone : Boolean(status?.square?.connected);
   const stripeBadge = provider !== 'stripe' || !status ? null
     : status.paused ? <Badge variant="outline">Stripe disconnected</Badge>
       : stripeDone ? <Badge>Stripe connected</Badge>
@@ -213,6 +230,26 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
           <CardContent>
             <ChooseService status={status} busy={busy} onChoose={(p, m) => void choose(p, m)} />
             {changing && <Button type="button" variant="ghost" className="mt-3 w-full sm:w-auto" onClick={() => setChanging(false)}>Cancel</Button>}
+          </CardContent>
+        </Card>
+      )}
+
+      {api.setMode && status?.chosen && provider && !sharedTest && !changing && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Test or Live</CardTitle>
+            <CardDescription>
+              {status.mode === 'live'
+                ? connected ? 'Live: your customers are charged real money.' : "Live: customers can't pay online until your live account is set up and approved."
+                : 'Test: nothing here moves real money.'}
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center gap-3">
+              <Label htmlFor="payments-live">Test</Label>
+              <Switch id="payments-live" checked={status.mode === 'live'} disabled={busy} onCheckedChange={(on: boolean) => { if (on) setConfirmLive(true); else void switchMode('test'); }} />
+              <Label htmlFor="payments-live">Live</Label>
+            </div>
           </CardContent>
         </Card>
       )}
@@ -295,6 +332,19 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
         </>
       )}
       </div>
+
+      <AlertDialog open={confirmLive} onOpenChange={setConfirmLive}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Switch to Live?</AlertDialogTitle>
+            <AlertDialogDescription>Customers will be charged real money. Until your live account is set up and approved, they are told online payments are not available. Your test setup is kept.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { setConfirmLive(false); void switchMode('live'); }}>Switch to Live</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={confirmSquare} onOpenChange={setConfirmSquare}>
         <AlertDialogContent>
