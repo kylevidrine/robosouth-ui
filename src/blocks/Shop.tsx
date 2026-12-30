@@ -16,7 +16,10 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 export type ShopChoice = { name: string; price: number };
 export type ShopProduct = { id: string; name: string; description: string; price: number; imageUrl: string | null; choices?: ShopChoice[]; colors?: string[] };
 export type ShopDelivery = 'ship' | 'pickup';
-export type ShopSelection = { choice?: string; color?: string; delivery?: ShopDelivery };
+// blockId = the Shop block the buyer used, sent with a delivery choice so the site can read that block's saved text.
+export type ShopSelection = { choice?: string; color?: string; delivery?: ShopDelivery; blockId?: string };
+// The pre-order sentence shown under Ship it and under Local pickup. Empty = nothing is shown.
+export type ShopPreorder = { ship: string; pickup: string };
 export type ShopViewMode = 'grid' | 'list';
 export interface ShopAdapter {
   // Active products for this site, in the owner's order.
@@ -25,11 +28,14 @@ export interface ShopAdapter {
   loadViewMode: () => Promise<ShopViewMode | null>;
   // true = Buy first asks Ship it or Local pickup, and startCheckout gets the answer as selection.delivery.
   delivery?: boolean;
+  // Given = this site sells on pre-order: the text each Shop block starts with (the owner can change or empty it in the
+  // block). Left out = no text unless the owner types some. Only used with delivery.
+  preorder?: ShopPreorder;
   // Starts checkout for one product (with the size or pack and the color the buyer picked, when it has them) and returns the payment page address.
   startCheckout: (productId: string, selection?: ShopSelection) => Promise<string>;
 }
 // layout 'site' = follow the owner's Settings choice; 'grid' / 'list' = fixed by this block.
-export type ShopProps = { heading: string; layout: 'site' | ShopViewMode };
+export type ShopProps = { heading: string; layout: 'site' | ShopViewMode; preorderShip?: string; preorderPickup?: string };
 
 const SAMPLE_PRODUCTS: ShopProduct[] = [
   { id: 'sample-1', name: 'Sample product', description: 'Your products from the shop list appear here, with their picture, price and Buy button.', price: 25, imageUrl: null },
@@ -37,7 +43,10 @@ const SAMPLE_PRODUCTS: ShopProduct[] = [
   { id: 'sample-3', name: 'Third product', description: 'Layout, order and prices follow your shop list.', price: 15, imageUrl: null },
 ];
 
-function ShopSection({ heading, layout, shop, isEditing, wholePicture }: ShopProps & { shop: ShopAdapter; isEditing: boolean; wholePicture?: boolean }) {
+function ShopSection({ heading, layout, shop, isEditing, wholePicture, preorderShip, preorderPickup, blockId }: ShopProps & { shop: ShopAdapter; isEditing: boolean; wholePicture?: boolean; blockId: string }) {
+  // Never saved on this block = the site's own starting text; saved empty = the owner turned it off.
+  const shipNote = preorderShip ?? shop.preorder?.ship;
+  const pickupNote = preorderPickup ?? shop.preorder?.pickup;
   const [products, setProducts] = useState<ShopProduct[] | null>(null);
   const [siteMode, setSiteMode] = useState<ShopViewMode>('grid');
   const [buyingId, setBuyingId] = useState<string | null>(null);
@@ -62,7 +71,7 @@ function ShopSection({ heading, layout, shop, isEditing, wholePicture }: ShopPro
     setAsking(null);
     setBuyingId(product.id);
     try {
-      window.location.href = await shop.startCheckout(product.id, delivery ? { ...pick, delivery } : pick);
+      window.location.href = await shop.startCheckout(product.id, delivery ? { ...pick, delivery, blockId } : pick);
     } catch (err) {
       setError(err instanceof Error && err.message ? err.message : 'Something went wrong starting checkout.');
       setBuyingId(null);
@@ -134,7 +143,9 @@ function ShopSection({ heading, layout, shop, isEditing, wholePicture }: ShopPro
           <DialogContent className="sm:max-w-sm">
             <DialogHeader><DialogTitle>{asking?.name}</DialogTitle></DialogHeader>
             <Button type="button" size="lg" className="w-full h-12" onClick={() => asking && handleBuy(asking, 'ship')}>Ship it</Button>
+            {shipNote && <p className="text-center text-sm text-muted-foreground">{shipNote}</p>}
             <Button type="button" size="lg" variant="outline" className="w-full h-12" onClick={() => asking && handleBuy(asking, 'pickup')}>Local pickup</Button>
+            {pickupNote && <p className="text-center text-sm text-muted-foreground">{pickupNote}</p>}
           </DialogContent>
         </Dialog>
       )}
@@ -200,9 +211,20 @@ export function createShopBlock(shop: ShopAdapter): ComponentConfig<ShopProps> {
           { label: 'One row per product', value: 'list' },
         ],
       },
+      // Only a shop that asks Ship it or Local pickup has a place to show these.
+      ...(shop.delivery ? {
+        preorderShip: { type: 'textarea' as const, label: 'Pre-order note under Ship it (optional)' },
+        preorderPickup: { type: 'textarea' as const, label: 'Pre-order note under Local pickup (optional)' },
+      } : {}),
     },
-    defaultProps: { heading: 'Shop', layout: 'site' },
-    render: ({ heading, layout, puck }) => <ShopSection heading={heading} layout={layout} shop={shop} isEditing={puck.isEditing} />,
+    defaultProps: { heading: 'Shop', layout: 'site', ...(shop.preorder ? { preorderShip: shop.preorder.ship, preorderPickup: shop.preorder.pickup } : {}) },
+    // A block placed before the site had a starting text shows that text in the editor too.
+    ...(shop.preorder ? {
+      resolveData: ({ props }: { props: ShopProps }) => ({
+        props: { ...props, preorderShip: props.preorderShip ?? shop.preorder!.ship, preorderPickup: props.preorderPickup ?? shop.preorder!.pickup },
+      }),
+    } : {}),
+    render: ({ id, heading, layout, preorderShip, preorderPickup, puck }) => <ShopSection blockId={id} heading={heading} layout={layout} preorderShip={preorderShip} preorderPickup={preorderPickup} shop={shop} isEditing={puck.isEditing} />,
   };
 }
 
@@ -211,6 +233,6 @@ export function createShopV2Block(shop: ShopAdapter): ComponentConfig<ShopProps>
   return {
     ...createShopBlock(shop),
     label: 'Shop (products and Buy buttons) V2',
-    render: ({ heading, layout, puck }) => <ShopSection heading={heading} layout={layout} shop={shop} isEditing={puck.isEditing} wholePicture />,
+    render: ({ id, heading, layout, preorderShip, preorderPickup, puck }) => <ShopSection blockId={id} heading={heading} layout={layout} preorderShip={preorderShip} preorderPickup={preorderPickup} shop={shop} isEditing={puck.isEditing} wholePicture />,
   };
 }
