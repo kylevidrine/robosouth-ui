@@ -28,6 +28,8 @@ export interface OrderItem {
   waitingOn: string;
   // How an order taken by hand was paid; '' or missing when not written down.
   paidWith?: string;
+  // 'Ship it' or 'Local pickup'; '' or missing when not written down.
+  delivery?: string;
   phone: string;
   email: string;
   street: string;
@@ -62,10 +64,19 @@ export interface NewOrder {
   items: string;
   amount: string;
   paidWith: string;
+  delivery: string;
+  // The address, filled only when the order is shipped.
+  street: string;
+  unit: string;
+  city: string;
+  state: string;
+  zip: string;
 }
 
+const DELIVERY = ['Ship it', 'Local pickup'];
+const ADDRESS = [['street', 'Street'], ['unit', 'Apartment or unit'], ['city', 'City'], ['state', 'State'], ['zip', 'ZIP code']] as const;
 const PAID_WITH = ['Cash', 'Zelle', 'Venmo', 'Not paid yet'];
-const EMPTY: NewOrder = { name: '', phone: '', items: '', amount: '', paidWith: '' };
+const EMPTY: NewOrder = { name: '', phone: '', items: '', amount: '', paidWith: '', delivery: '', street: '', unit: '', city: '', state: '', zip: '' };
 
 interface Line { name: string; price: number | null; qty: string }
 const count = (qty: string) => Math.max(1, Math.floor(Number(qty)) || 1);
@@ -99,7 +110,8 @@ function AddOrder({ add, products, onSaved, onCancel }: { add: (order: NewOrder)
   const typed = find.trim().replace(/;/g, ',');
   const matches = typed ? list.filter((p) => p.name.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 8) : [];
   const listed = list.some((p) => p.name.toLowerCase() === typed.toLowerCase());
-  const ready = Boolean(order.name.trim() && order.items.trim() && order.amount.trim() && order.paidWith);
+  const ready = Boolean(order.name.trim() && order.items.trim() && order.amount.trim() && order.paidWith
+    && (order.delivery === 'Local pickup' || (order.delivery === 'Ship it' && ADDRESS.every(([f]) => f === 'unit' || order[f].trim()))));
   const save = () => {
     setBusy(true);
     setError(null);
@@ -157,6 +169,22 @@ function AddOrder({ add, products, onSaved, onCancel }: { add: (order: NewOrder)
             </SelectContent>
           </Select>
         </div>
+        <div className="flex flex-col gap-2">
+          <Label htmlFor="order-delivery">Delivery</Label>
+          <Select value={order.delivery} onValueChange={(v) => set('delivery')(String(v ?? ''))}>
+            <SelectTrigger id="order-delivery" className="w-full"><SelectValue /></SelectTrigger>
+            <SelectContent>
+              {DELIVERY.map((d) => <SelectItem key={d} value={d}>{d}</SelectItem>)}
+            </SelectContent>
+          </Select>
+        </div>
+        {order.delivery === 'Ship it' && ADDRESS.map(([field, label]) => (
+          <div key={field} className="flex flex-col gap-2">
+            <Label htmlFor={`order-${field}`}>{label}</Label>
+            <Input id={`order-${field}`} value={order[field]} maxLength={field === 'state' ? 2 : undefined} inputMode={field === 'zip' ? 'numeric' : undefined}
+              onChange={(e) => set(field)(field === 'state' ? e.target.value.toUpperCase() : e.target.value)} />
+          </div>
+        ))}
         {error && <p className="text-destructive">{error}</p>}
         <Button type="submit" disabled={!ready || busy}>{busy ? 'Saving…' : 'Add order'}</Button>
       </form>
@@ -255,6 +283,7 @@ export function OrdersPage({ orders, onBack, timeZone = 'America/Chicago' }: { o
                     <div className="flex flex-wrap gap-1 sm:justify-end">
                       <Badge variant={o.paid ? 'default' : 'destructive'}>{o.paid ? 'Paid' : 'Not paid'}</Badge>
                       {o.paidWith && o.paid && <Badge variant="outline">{o.paidWith}</Badge>}
+                      {o.delivery && <Badge variant="outline">{o.delivery}</Badge>}
                       {o.status && <Badge variant="secondary">{o.status}</Badge>}
                       {o.waitingOn && <Badge variant="outline">Waiting on {o.waitingOn.toLowerCase()}</Badge>}
                     </div>
