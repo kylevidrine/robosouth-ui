@@ -204,8 +204,15 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
         : status.stripe?.detailsSubmitted ? <Badge variant="secondary">Stripe is reviewing your account</Badge>
           : <Badge variant="outline">Setup not finished</Badge>;
 
+  const recent = summary && ready && !status?.paused ? (
+    <Card>
+      <CardHeader><CardTitle>Recent payments</CardTitle></CardHeader>
+      <CardContent><RecentPayments summary={summary} /></CardContent>
+    </Card>
+  ) : null;
+
   // Same layout as The Bar App's Payments page: title and subtitle with the Stripe badge on the right, then Stripe's
-  // notification banner, Balance, Payouts, Bank account, Sales tax settings and Sales tax registrations, one box each.
+  // notification banner, Balance, Payouts, Recent payments, Bank account, Sales tax settings and Sales tax registrations, one box each.
   return (
     <div className="max-w-4xl p-4 sm:p-8">
       <div className="mb-8 flex items-start justify-between gap-4">
@@ -262,14 +269,11 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
               getClientSecret={api.getStripeClientSecret}
               chargesEnabled={stripeDone}
               onExit={() => void refresh()}
+              afterPayouts={recent}
             />
           )}
-          {summary && ready && !status.paused && (
-            <Card>
-              <CardHeader><CardTitle>Recent payments</CardTitle></CardHeader>
-              <CardContent><RecentPayments summary={summary} /></CardContent>
-            </Card>
-          )}
+          {/* While Stripe's screens are not on the page yet, the list still shows. */}
+          {!publishableKey && recent}
           {!sharedTest && !hasAccount && (
             <Button type="button" variant="outline" className="w-full sm:w-auto" onClick={() => setChanging(true)}>Change payment service</Button>
           )}

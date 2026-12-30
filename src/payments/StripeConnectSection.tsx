@@ -1,7 +1,7 @@
 // Stripe's own screens for a company's card payment account: sign-up questions, balance, payouts, bank account and
 // sales tax. Phone and desktop: the screens stack in full-width cards. Needs the packages @stripe/connect-js and
 // @stripe/react-connect-js in the app. Stock shadcn Card. Takes the app's functions as props; no fetching here.
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import {
   ConnectAccountManagement, ConnectAccountOnboarding, ConnectBalances, ConnectComponentsProvider,
   ConnectNotificationBanner, ConnectPayouts, ConnectTaxRegistrations, ConnectTaxSettings,
@@ -54,11 +54,13 @@ export function stripeAppearance() {
   return { overlays: 'dialog' as const, variables };
 }
 
-export function StripeConnectSection({ publishableKey, getClientSecret, chargesEnabled, onExit }: {
+export function StripeConnectSection({ publishableKey, getClientSecret, chargesEnabled, onExit, afterPayouts }: {
   publishableKey: string;
   getClientSecret: () => Promise<string>;
   chargesEnabled: boolean;
   onExit: () => void;
+  // Shown directly under Payouts (or under the sign-up questions while the account is not ready).
+  afterPayouts?: ReactNode;
 }) {
   const connectInstance = useMemo(
     () => loadConnectAndInitialize({ publishableKey, fetchClientSecret: getClientSecret, appearance: stripeAppearance() }),
@@ -73,10 +75,12 @@ export function StripeConnectSection({ publishableKey, getClientSecret, chargesE
         {!chargesEnabled && (
           <Card><CardHeader><CardTitle>Set up Stripe</CardTitle></CardHeader><CardContent><ConnectAccountOnboarding onExit={onExit} /></CardContent></Card>
         )}
+        {!chargesEnabled && afterPayouts}
         {chargesEnabled && (
           <>
             <Card><CardHeader><CardTitle>Balance</CardTitle></CardHeader><CardContent><ConnectBalances /></CardContent></Card>
             <Card><CardHeader><CardTitle>Payouts</CardTitle></CardHeader><CardContent><ConnectPayouts /></CardContent></Card>
+            {afterPayouts}
             <Card><CardHeader><CardTitle>Bank account</CardTitle></CardHeader><CardContent><ConnectAccountManagement /></CardContent></Card>
             <Card><CardHeader><CardTitle>Sales tax settings</CardTitle></CardHeader><CardContent><ConnectTaxSettings /></CardContent></Card>
             <Card><CardHeader><CardTitle>Sales tax registrations</CardTitle></CardHeader><CardContent><ConnectTaxRegistrations /></CardContent></Card>
