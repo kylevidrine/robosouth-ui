@@ -1,7 +1,9 @@
-// Types for the server entry point that lets an automation add products (automation.js).
+// Types for the server entry points that let an automation add products and set their order (automation.js).
 export interface AutomationProduct {
   id: string; name: string; description: string; price: number;
   choices: { name: string; price: number }[]; colors: string[];
   imageId: string | null; imageUrl: string | null; active: boolean; sortOrder: number;
 }
+// One entry of what POST /api/automation/products/order takes, as { order: AutomationOrderEntry[] }. No position: after the numbered ones.
+export interface AutomationOrderEntry { id: string; position?: number | null }
 export function registerAutomationProducts(app: any, options: { db: () => any; requireEditor: any; syncStripe: ((product: AutomationProduct) => Promise<unknown>) | null }): void;

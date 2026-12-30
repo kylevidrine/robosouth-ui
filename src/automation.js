@@ -16,6 +16,11 @@
 //
 // POST /api/automation/products  { name, description, price, pictureUrl }  ->  { product }
 // Sending the same name, price and description again returns the product already saved.
+//
+// POST /api/automation/products/order  { order: [{ id, position }] }  ->  { products, changed }
+// Sets the order this site's products show in; nothing else about a product changes and Stripe is not touched.
+// id is the product's id from the answer above; position is a whole number, 1 shows first. Every other product of this site
+// (not listed, or with no position) goes after all the numbered ones. Send the whole list each time.
 
 import crypto from 'node:crypto';
 import dns from 'node:dns';
@@ -31,6 +36,7 @@ const BAD_ADDRESS = 'The picture address is not allowed.';
 const NO_PICTURE = 'The picture could not be downloaded.';
 const TOO_LARGE = 'The picture is too large. Use one of 20 MB or less.';
 const MAX_PICTURE = 20 * 1024 * 1024;
+const NO_ORDER = 'The product order could not be read.';
 const KEYS = 'web_automation_keys';
 const fingerprint = (key) => crypto.createHash('sha256').update(key).digest('hex');
 
@@ -194,15 +200,57 @@ export function registerAutomationProducts(app, { db, requireEditor, syncStripe 
     }
   };
 
+  // True when the request carries this site's key.
+  const allowed = async (req) => {
+    const given = String(req.headers['x-automation-key'] || '');
+    const row = given ? await savedKey() : undefined;
+    if (!row || !crypto.timingSafeEqual(Buffer.from(fingerprint(given)), Buffer.from(row.keyHash))) return false;
+    // A failure to note the time must not stop the request.
+    await db().collection(KEYS).update(row.id, { lastUsedAt: new Date().toISOString() })
+      .catch((error) => console.error('[automation] last used:', error instanceof Error ? error.message : error));
+    return true;
+  };
+
+  app.post('/api/automation/products/order', async (req, res) => {
+    if (!ready()) return res.status(503).json({ error: NOT_AVAILABLE });
+    try {
+      if (!(await allowed(req))) return res.status(401).json({ error: 'Not allowed.' });
+      const order = req.body?.order;
+      if (!Array.isArray(order)) throw new Invalid(NO_ORDER);
+      const wanted = new Map();
+      for (const entry of order) {
+        const { id, position } = entry || {};
+        if (typeof id !== 'string' || !Number.isSafeInteger(position) || position < 1) continue;
+        wanted.set(id, Math.min(position, wanted.get(id) ?? position));
+      }
+      // Only rows carrying this site's key are read, so only those can ever be changed.
+      const rows = [];
+      for (let page = 1; ; page++) {
+        const query = new URLSearchParams({ 'filters[siteKey][$eq]': env('SITE_KEY'), 'fields[0]': 'sortOrder', 'sort[0]': 'createdAt:asc', 'pagination[page]': String(page), 'pagination[pageSize]': '100' });
+        const body = await strapi(`/api/products?${query}`);
+        rows.push(...(body.data || []));
+        if (page >= (body.meta?.pagination?.pageCount ?? 1)) break;
+      }
+      const last = rows.reduce((max, row) => Math.max(max, wanted.get(row.documentId) ?? 0), 0);
+      let changed = 0;
+      for (const row of rows) {
+        const sortOrder = wanted.get(row.documentId) ?? (last ? last + 1 : 0);
+        if (row.sortOrder === sortOrder) continue;
+        await strapi(`/api/products/${row.documentId}`, { method: 'PUT', body: JSON.stringify({ data: { sortOrder } }) });
+        changed++;
+      }
+      res.json({ products: rows.length, changed });
+    } catch (error) {
+      if (error instanceof Invalid) return res.status(400).json({ error: error.message });
+      console.error('[products] order:', error instanceof Error ? error.message : error);
+      res.status(500).json({ error: 'The product order could not be saved. Try again.' });
+    }
+  });
+
   app.post('/api/automation/products', async (req, res) => {
     if (!ready()) return res.status(503).json({ error: NOT_AVAILABLE });
     try {
-      const given = String(req.headers['x-automation-key'] || '');
-      const row = given ? await savedKey() : undefined;
-      if (!row || !crypto.timingSafeEqual(Buffer.from(fingerprint(given)), Buffer.from(row.keyHash))) return res.status(401).json({ error: 'Not allowed.' });
-      // A failure to note the time must not stop the product from being added.
-      await db().collection(KEYS).update(row.id, { lastUsedAt: new Date().toISOString() })
-        .catch((error) => console.error('[automation] last used:', error instanceof Error ? error.message : error));
+      if (!(await allowed(req))) return res.status(401).json({ error: 'Not allowed.' });
       const body = req.body || {};
       const data = checked(body);
       const siteKey = env('SITE_KEY');
