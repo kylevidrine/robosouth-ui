@@ -51,6 +51,8 @@ export interface OrdersAdapter {
   products?: () => Promise<OrderProduct[]>;
   // Deletes an order. Without it there is no "Delete" button.
   remove?: (id: string) => Promise<void>;
+  // The shipping charge the form starts with for a shipped order, in dollars. Without it the form has no "Shipping" box.
+  shippingDefault?: number;
 }
 
 export interface OrderProduct {
@@ -65,6 +67,8 @@ export interface NewOrder {
   amount: string;
   paidWith: string;
   delivery: string;
+  // The shipping charge, filled only when the order is shipped and the site has a Shipping box.
+  shipping: string;
   // The address, filled only when the order is shipped.
   street: string;
   unit: string;
@@ -76,7 +80,7 @@ export interface NewOrder {
 const DELIVERY = ['Ship it', 'Local pickup'];
 const ADDRESS = [['street', 'Street'], ['unit', 'Apartment or unit'], ['city', 'City'], ['state', 'State'], ['zip', 'ZIP code']] as const;
 const PAID_WITH = ['Cash', 'Zelle', 'Venmo', 'Not paid yet'];
-const EMPTY: NewOrder = { name: '', phone: '', items: '', amount: '', paidWith: '', delivery: '', street: '', unit: '', city: '', state: '', zip: '' };
+const EMPTY: NewOrder = { name: '', phone: '', items: '', amount: '', paidWith: '', delivery: '', shipping: '', street: '', unit: '', city: '', state: '', zip: '' };
 
 interface Line { name: string; price: number | null; qty: string }
 const count = (qty: string) => Math.max(1, Math.floor(Number(qty)) || 1);
@@ -87,8 +91,9 @@ const total = (lines: Line[]) => {
   return sum > 0 ? sum.toFixed(2) : '';
 };
 
-function AddOrder({ add, products, onSaved, onCancel }: { add: (order: NewOrder) => Promise<void>; products?: () => Promise<OrderProduct[]>; onSaved: () => void; onCancel: () => void }) {
-  const [order, setOrder] = useState<NewOrder>(EMPTY);
+function AddOrder({ add, products, shippingDefault, onSaved, onCancel }: { add: (order: NewOrder) => Promise<void>; products?: () => Promise<OrderProduct[]>; shippingDefault?: number; onSaved: () => void; onCancel: () => void }) {
+  const [order, setOrder] = useState<NewOrder>(() => ({ ...EMPTY, shipping: shippingDefault === undefined ? '' : String(shippingDefault) }));
+  const hasShipping = shippingDefault !== undefined;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [list, setList] = useState<OrderProduct[]>([]);
@@ -111,11 +116,11 @@ function AddOrder({ add, products, onSaved, onCancel }: { add: (order: NewOrder)
   const matches = typed ? list.filter((p) => p.name.toLowerCase().includes(find.trim().toLowerCase())).slice(0, 8) : [];
   const listed = list.some((p) => p.name.toLowerCase() === typed.toLowerCase());
   const ready = Boolean(order.name.trim() && order.items.trim() && order.amount.trim() && order.paidWith
-    && (order.delivery === 'Local pickup' || (order.delivery === 'Ship it' && ADDRESS.every(([f]) => f === 'unit' || order[f].trim()))));
+    && (order.delivery === 'Local pickup' || (order.delivery === 'Ship it' && (!hasShipping || order.shipping.trim()) && ADDRESS.every(([f]) => f === 'unit' || order[f].trim()))));
   const save = () => {
     setBusy(true);
     setError(null);
-    add(order)
+    add(order.delivery === 'Ship it' ? order : { ...order, shipping: '' })
       .then(onSaved)
       .catch((e) => { setError(e instanceof Error && e.message ? e.message : 'The order could not be saved. Try again.'); setBusy(false); });
   };
@@ -178,6 +183,12 @@ function AddOrder({ add, products, onSaved, onCancel }: { add: (order: NewOrder)
             </SelectContent>
           </Select>
         </div>
+        {order.delivery === 'Ship it' && hasShipping && (
+          <div className="flex flex-col gap-2">
+            <Label htmlFor="order-shipping">Shipping</Label>
+            <Input id="order-shipping" type="number" inputMode="decimal" min="0" step="0.01" value={order.shipping} onChange={(e) => set('shipping')(e.target.value)} />
+          </div>
+        )}
         {order.delivery === 'Ship it' && ADDRESS.map(([field, label]) => (
           <div key={field} className="flex flex-col gap-2">
             <Label htmlFor={`order-${field}`}>{label}</Label>
@@ -239,7 +250,7 @@ export function OrdersPage({ orders, onBack, timeZone = 'America/Chicago' }: { o
   };
 
   if (adding && orders.add) {
-    return <AddOrder add={orders.add} products={orders.products} onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); setSearch(''); setPage(1); load(); }} />;
+    return <AddOrder add={orders.add} products={orders.products} shippingDefault={orders.shippingDefault} onCancel={() => setAdding(false)} onSaved={() => { setAdding(false); setSearch(''); setPage(1); load(); }} />;
   }
 
   return (
