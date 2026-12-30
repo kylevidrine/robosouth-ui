@@ -18,7 +18,7 @@ export type ShopProduct = { id: string; name: string; description: string; price
 export type ShopDelivery = 'ship' | 'pickup';
 // blockId = the Shop block the buyer used, sent with a delivery choice so the site can read that block's saved text.
 export type ShopSelection = { choice?: string; color?: string; delivery?: ShopDelivery; blockId?: string };
-// The pre-order sentence shown under Ship it and under Local pickup. Empty = nothing is shown.
+// The pre-order sentence for each choice. The pop-up shows one note, below both buttons (ship, else pickup). Empty = nothing is shown.
 export type ShopPreorder = { ship: string; pickup: string };
 export type ShopViewMode = 'grid' | 'list';
 export interface ShopAdapter {
@@ -143,9 +143,9 @@ function ShopSection({ heading, layout, shop, isEditing, wholePicture, preorderS
           <DialogContent className="sm:max-w-sm">
             <DialogHeader><DialogTitle>{asking?.name}</DialogTitle></DialogHeader>
             <Button type="button" size="lg" className="w-full h-12" onClick={() => asking && handleBuy(asking, 'ship')}>Ship it</Button>
-            {shipNote && <p className="text-center text-sm text-muted-foreground">{shipNote}</p>}
             <Button type="button" size="lg" variant="outline" className="w-full h-12" onClick={() => asking && handleBuy(asking, 'pickup')}>Local pickup</Button>
-            {pickupNote && <p className="text-center text-sm text-muted-foreground">{pickupNote}</p>}
+            {/* One pre-order note for the whole box: the Ship it text, or the Local pickup text when that one is empty. */}
+            {(shipNote || pickupNote) && <p className="text-center text-sm text-muted-foreground">{shipNote || pickupNote}</p>}
           </DialogContent>
         </Dialog>
       )}
