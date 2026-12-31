@@ -17,6 +17,11 @@
 // POST /api/automation/products  { name, description, price, pictureUrl }  ->  { product }
 // Sending the same name, price and description again returns the product already saved.
 //
+// With a permanent product number: { number, name, description, price, pictureUrl, pictureId }  ->  { product, added }
+// The product of this site with that number is updated (name, description, price, picture, shown) or, when there is none,
+// added under it. pictureId is the sender's own id for the picture: the same one again is not downloaded again. Needs the
+// text field "productNumber" on the Strapi product; a site that never sends a number does not use it.
+//
 // POST /api/automation/products/order  { order: [{ id, position }] }  ->  { products, changed }
 // Sets the order this site's products show in; nothing else about a product changes and Stripe is not touched.
 // id is the product's id from the answer above; position is a whole number, 1 shows first. Every other product of this site
@@ -128,7 +133,15 @@ function toProduct(row) {
     imageUrl: first ? (first.url.startsWith('http') ? first.url : `${env('STRAPI_URL')}${first.url}`) : null,
     active: row.active !== false,
     sortOrder: row.sortOrder ?? 0,
+    ...(row.productNumber ? { number: row.productNumber } : {}),
   };
+}
+
+function checkedNumber(value) {
+  if (value === undefined) return null;
+  const number = typeof value === 'string' ? value.trim() : '';
+  if (!/^[A-Za-z0-9-]{1,40}$/.test(number)) throw new Invalid('The product number could not be read.');
+  return number;
 }
 
 function checked({ name, description, price }) {
@@ -192,9 +205,9 @@ export function registerAutomationProducts(app, { db, requireEditor, syncStripe 
     }
   });
 
-  const toStripe = async (product) => {
+  const toStripe = async (product, previous) => {
     if (!syncStripe) return;
-    try { await syncStripe(product); } catch (error) {
+    try { await syncStripe(product, previous); } catch (error) {
       console.error('[products] Stripe sync:', error instanceof Error ? error.message : error);
       throw new StripeSync(`The product was saved, but it could not be updated in Stripe${error instanceof Error && error.message ? `: ${error.message}` : ''}. Save it again to retry.`);
     }
@@ -247,12 +260,51 @@ export function registerAutomationProducts(app, { db, requireEditor, syncStripe 
     }
   });
 
+  // One at a time per number, so the same product sent twice at once cannot be added twice.
+  const busy = new Map();
+  const oneAtATime = (number, task) => {
+    const run = (busy.get(number) || Promise.resolve()).catch(() => {}).then(task);
+    busy.set(number, run);
+    return run.finally(() => { if (busy.get(number) === run) busy.delete(number); });
+  };
+
+  const picture = async (address, label) => {
+    const got = await downloadPicture(address);
+    const [file] = await uploadSiteImage(got.buffer, `${label}.${got.type.split('/')[1]}`, got.type);
+    if (!file) throw new Error('Strapi upload returned no file');
+    return file.id;
+  };
+
+  // Updates this site's product carrying the number, or adds it. Sizes, colors and the position are left as they are.
+  const saveNumbered = async (number, data, body) => {
+    const siteKey = env('SITE_KEY');
+    const query = new URLSearchParams({ 'filters[siteKey][$eq]': siteKey, 'filters[productNumber][$eq]': number, populate: 'image', 'sort[0]': 'createdAt:asc', 'pagination[pageSize]': '1' });
+    const existing = (await strapi(`/api/products?${query}`)).data?.[0];
+    const pictureId = typeof body.pictureId === 'string' ? body.pictureId.replace(/[^A-Za-z0-9]/g, '').slice(0, 60) : '';
+    const label = `product-${number}-${pictureId || Date.now()}`;
+    let saved;
+    if (existing) {
+      const images = [existing.image].flat().filter(Boolean);
+      const same = pictureId && images[0]?.name?.startsWith(`${label}.`);
+      const changes = { name: data.name, description: data.description, price: data.price, active: true };
+      if (!same && body.pictureUrl) changes.image = [await picture(body.pictureUrl, label)];
+      saved = (await strapi(`/api/products/${existing.documentId}?populate=image`, { method: 'PUT', body: JSON.stringify({ data: changes }) })).data;
+    } else {
+      const image = [await picture(body.pictureUrl, label)];
+      saved = (await strapi('/api/products?populate=image', { method: 'POST', body: JSON.stringify({ data: { ...data, image, siteKey, productNumber: number } }) })).data;
+    }
+    await toStripe(toProduct(saved), existing ? toProduct(existing) : undefined);
+    return { product: toProduct(saved), added: !existing };
+  };
+
   app.post('/api/automation/products', async (req, res) => {
     if (!ready()) return res.status(503).json({ error: NOT_AVAILABLE });
     try {
       if (!(await allowed(req))) return res.status(401).json({ error: 'Not allowed.' });
       const body = req.body || {};
       const data = checked(body);
+      const number = checkedNumber(body.number);
+      if (number) return res.json(await oneAtATime(number, () => saveNumbered(number, data, body)));
       const siteKey = env('SITE_KEY');
       const query = new URLSearchParams({ 'filters[siteKey][$eq]': siteKey, 'filters[name][$eq]': data.name, populate: 'image', 'pagination[pageSize]': '100' });
       const same = (await strapi(`/api/products?${query}`)).data?.find((row) => row.price === data.price && (row.description ?? '') === data.description);
@@ -260,10 +312,8 @@ export function registerAutomationProducts(app, { db, requireEditor, syncStripe 
         await toStripe(toProduct(same));
         return res.json({ product: toProduct(same) });
       }
-      const picture = await downloadPicture(body.pictureUrl);
-      const [file] = await uploadSiteImage(picture.buffer, `product-${Date.now()}.${picture.type.split('/')[1]}`, picture.type);
-      if (!file) throw new Error('Strapi upload returned no file');
-      const created = (await strapi('/api/products?populate=image', { method: 'POST', body: JSON.stringify({ data: { ...data, image: [file.id], siteKey } }) })).data;
+      const image = [await picture(body.pictureUrl, `product-${Date.now()}`)];
+      const created = (await strapi('/api/products?populate=image', { method: 'POST', body: JSON.stringify({ data: { ...data, image, siteKey } }) })).data;
       await toStripe(toProduct(created));
       res.json({ product: toProduct(created) });
     } catch (error) {
