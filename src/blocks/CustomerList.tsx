@@ -32,7 +32,7 @@ const EDIT_FIELDS: { key: Exclude<keyof Customer, 'id'>; label: string; required
   { key: 'email', label: 'Email (optional)', type: 'email' },
 ];
 
-function CustomerListView({ title, adapter, isEditing }: CustomerListProps & { adapter: ShippingAdapter; isEditing: boolean }) {
+export function CustomerListView({ title, adapter, isEditing }: CustomerListProps & { adapter: ShippingAdapter; isEditing: boolean }) {
   const book = adapter.customers;
   const [access, setAccess] = useState<'loading' | 'ok' | 'signed-out' | 'not-allowed' | 'error'>(isEditing ? 'ok' : 'loading');
   const [customers, setCustomers] = useState<Customer[] | null>(isEditing ? [] : null);

@@ -129,8 +129,9 @@ export function RecentPayments({ summary }: { summary: PaymentsSummary }) {
   );
 }
 
-export function PaymentsPage({ api, title = 'Payments', description = 'Take card payments from your customers into your own account.', stripeDescription = 'Connect your Stripe account, then check your balance, payouts and bank account.', squareResult }: {
+export function PaymentsPage({ api, title = 'Payments', description = 'Take card payments from your customers into your own account.', stripeDescription = 'Connect your Stripe account, then check your balance, payouts and bank account.', squareResult, onBack }: {
   api: PaymentsApi;
+  onBack?: () => void;
   title?: string;
   description?: string;
   // The subtitle once Stripe is the chosen service (same wording as The Bar App).
@@ -220,10 +221,15 @@ export function PaymentsPage({ api, title = 'Payments', description = 'Take card
           <h1>{title}</h1>
           <p className="mt-1 text-muted-foreground">{provider === 'stripe' && !changing ? stripeDescription : description}</p>
         </div>
-        {status?.chosen && !changing && provider && (
+        {(onBack || (status?.chosen && !changing && provider)) && (
           <div className="flex flex-wrap justify-end gap-2">
-            {status.mode === 'test' && <Badge variant="secondary">Test mode</Badge>}
-            {stripeBadge}
+            {status?.chosen && !changing && provider && (
+              <>
+                {status.mode === 'test' && <Badge variant="secondary">Test mode</Badge>}
+                {stripeBadge}
+              </>
+            )}
+            {onBack && <Button variant="outline" size="sm" onClick={onBack}>Back to pages</Button>}
           </div>
         )}
       </div>

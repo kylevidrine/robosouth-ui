@@ -40,10 +40,11 @@ function TaxScreens({ publishableKey, getClientSecret }: { publishableKey: strin
   );
 }
 
-export function SalesTaxPage({ api, onOpenPayments, title = 'Sales tax', description = 'Set up the sales tax your customers are charged.' }: {
+export function SalesTaxPage({ api, onOpenPayments, title = 'Sales tax', description = 'Set up the sales tax your customers are charged.', onBack }: {
   api: SalesTaxApi;
   // Takes the person to the app's Payments page, shown when Stripe is not connected yet.
   onOpenPayments?: () => void;
+  onBack?: () => void;
   title?: string;
   description?: string;
 }) {
@@ -75,7 +76,10 @@ export function SalesTaxPage({ api, onOpenPayments, title = 'Sales tax', descrip
           <h1>{title}</h1>
           <p className="mt-1 text-muted-foreground">{description}</p>
         </div>
-        {status?.chosen && status.provider === 'stripe' && status.mode === 'test' && <Badge variant="secondary">Test mode</Badge>}
+        <div className="flex flex-wrap justify-end gap-2">
+          {status?.chosen && status.provider === 'stripe' && status.mode === 'test' && <Badge variant="secondary">Test mode</Badge>}
+          {onBack && <Button variant="outline" size="sm" onClick={onBack}>Back to pages</Button>}
+        </div>
       </div>
       <div className="space-y-6">
       {error && <p className="text-sm text-destructive">{error}</p>}

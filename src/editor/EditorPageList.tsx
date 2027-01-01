@@ -92,6 +92,10 @@ interface EditorPageListProps {
   onEditOrders?: () => void;
   // Opens the reports screen; the Reports box is shown only when the site offers it.
   onOpenReports?: () => void;
+  // Opens the activity log screen; the Logs box is shown only when the site offers it.
+  onOpenLogs?: () => void;
+  // Opens the Print screen (PrintPage.tsx); the Print box is shown only when the site offers it.
+  onOpenPrint?: () => void;
   // Opens the Automation screen; the Automation box is shown only when the site offers it.
   onEditAutomation?: () => void;
   onViewSite?: () => void;
@@ -113,7 +117,7 @@ interface EditorPageListProps {
 }
 
 export function EditorPageList({
-  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditProducts, onEditOrders, onOpenReports, onEditAutomation, onEditMessages, onEditMenu, onOpenPayments, onOpenSalesTax, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage, onChangeAccess,
+  email, features, pages, error, pagePath, reservedSlugs, onSignOut, onOpenPage, onViewPage, onEditSite, onEditColors, onEditMedia, onEditProducts, onEditOrders, onOpenReports, onOpenLogs, onOpenPrint, onEditAutomation, onEditMessages, onEditMenu, onOpenPayments, onOpenSalesTax, onViewSite, onUploadFlyer, onListFlyers, onDeleteFlyer, onDeleteExpiredFlyers, onDeletePage, onChangeAccess,
 }: EditorPageListProps) {
   const [newAccess, setNewAccess] = useState<PageAccess>('everyone');
   const [savingAccess, setSavingAccess] = useState<string | null>(null);
@@ -259,6 +263,18 @@ export function EditorPageList({
       {onOpenReports && (
         <SectionRow title="Reports">
           <Button size="sm" onClick={onOpenReports}>View</Button>
+        </SectionRow>
+      )}
+
+      {onOpenLogs && (
+        <SectionRow title="Logs">
+          <Button size="sm" onClick={onOpenLogs}>View</Button>
+        </SectionRow>
+      )}
+
+      {onOpenPrint && (
+        <SectionRow title="Print">
+          <Button size="sm" onClick={onOpenPrint}>View</Button>
         </SectionRow>
       )}
 

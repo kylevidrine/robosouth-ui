@@ -18,6 +18,23 @@
     "./blocks": "./src/blocks/index.ts",
     "./shop-cart": "./src/blocks/ShopCartPanel.tsx",
     "./video": "./src/video/index.ts",
+    "./reports": "./src/editor/ReportsPage.tsx",
+    "./logs": "./src/editor/LogsPage.tsx",
+    "./print": "./src/editor/PrintPage.tsx",
+    "./activity": "./src/activity/index.ts",
+    "./activity-cart": "./src/activity/TrackedCartPanel.tsx",
+    "./activity-events": {
+      "types": "./src/activityEvents.d.ts",
+      "default": "./src/activityEvents.js"
+    },
+    "./activity-log": {
+      "types": "./src/activityLog.d.ts",
+      "default": "./src/activityLog.js"
+    },
+    "./reports-server": {
+      "types": "./src/reports.d.ts",
+      "default": "./src/reports.js"
+    },
     "./site-theme.css": "./src/site-theme.css",
     "./site-colors.css": "./src/site-colors.css",
     "./admin": "./src/admin.ts",

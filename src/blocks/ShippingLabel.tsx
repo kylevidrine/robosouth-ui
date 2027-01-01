@@ -111,7 +111,7 @@ function pdfAddress(base64: string) {
   return URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
 }
 
-function ShippingLabelView({ title, buttonText, adapter, isEditing }: ShippingLabelProps & { adapter: ShippingAdapter; isEditing: boolean }) {
+export function ShippingLabelView({ title, buttonText, adapter, isEditing }: ShippingLabelProps & { adapter: ShippingAdapter; isEditing: boolean }) {
   const [access, setAccess] = useState<'loading' | 'ok' | 'signed-out' | 'not-allowed' | 'error'>(isEditing ? 'ok' : 'loading');
   const [form, setForm] = useState(() => (isEditing ? empty(adapter.mailers[0]) : kept(adapter.mailers)));
   const [sending, setSending] = useState(false);
