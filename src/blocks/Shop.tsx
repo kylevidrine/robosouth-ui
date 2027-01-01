@@ -14,7 +14,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 
 // choices = sizes or packs, each with its own price; colors = names only (no price). Both are optional.
 export type ShopChoice = { name: string; price: number };
-export type ShopProduct = { id: string; name: string; description: string; price: number; imageUrl: string | null; choices?: ShopChoice[]; colors?: string[] };
+export type ShopProduct = { id: string; name: string; description: string; price: number; imageUrl: string | null; choices?: ShopChoice[]; colors?: string[];
+  // Counted and on hand: no pre-order note is shown for it. Left out = as before.
+  inStock?: boolean };
 export type ShopDelivery = 'ship' | 'pickup';
 // blockId = the Shop block the buyer used, sent with a delivery choice so the site can read that block's saved text.
 export type ShopSelection = { choice?: string; color?: string; delivery?: ShopDelivery; blockId?: string };
@@ -24,7 +26,7 @@ export type ShopViewMode = 'grid' | 'list';
 // The cart (optional). The server behind quote and checkout works out every price and the one shipping charge.
 export type ShopCartItem = { productId: string; choice?: string; color?: string; qty: number };
 // lines follow the items' order. shipping null = 'ship' is not possible; unshippable then names the items.
-export type ShopCartQuote = { lines: { price: number }[]; subtotal: number; shipping: number | null; unshippable: string[] };
+export type ShopCartQuote = { lines: { price: number }[]; subtotal: number; shipping: number | null; unshippable: string[]; preorder?: boolean };
 export type ShopCartPanelProps = {
   cart: ShopCart; items: ShopCartItem[]; products: ShopProduct[]; notice: string | null; onChange: (items: ShopCartItem[]) => void;
   blockId: string; note?: string; open: boolean; onOpenChange: (open: boolean) => void;
@@ -207,7 +209,7 @@ function ShopSection({ heading, layout, shop, isEditing, wholePicture, preorderS
             <Button type="button" size="lg" className="w-full h-12" onClick={() => asking && handleBuy(asking, 'ship')}>Ship it</Button>
             <Button type="button" size="lg" variant="outline" className="w-full h-12" onClick={() => asking && handleBuy(asking, 'pickup')}>Local pickup</Button>
             {/* One pre-order note for the whole box: the Ship it text, or the Local pickup text when that one is empty. */}
-            {(shipNote || pickupNote) && <p className="text-center text-sm text-muted-foreground">{shipNote || pickupNote}</p>}
+            {!asking?.inStock && (shipNote || pickupNote) && <p className="text-center text-sm text-muted-foreground">{shipNote || pickupNote}</p>}
           </DialogContent>
         </Dialog>
       )}

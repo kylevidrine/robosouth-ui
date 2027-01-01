@@ -31,6 +31,10 @@
       "types": "./src/activityLog.d.ts",
       "default": "./src/activityLog.js"
     },
+    "./stock-server": {
+      "types": "./src/stock.d.ts",
+      "default": "./src/stock.js"
+    },
     "./reports-server": {
       "types": "./src/reports.d.ts",
       "default": "./src/reports.js"

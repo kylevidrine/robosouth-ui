@@ -7,4 +7,4 @@ export interface AutomationProduct {
 }
 // One entry of what POST /api/automation/products/order takes, as { order: AutomationOrderEntry[] }. No position: after the numbered ones.
 export interface AutomationOrderEntry { id: string; position?: number | null }
-export function registerAutomationProducts(app: any, options: { db: () => any; requireEditor: any; syncStripe: ((product: AutomationProduct, previous?: AutomationProduct) => Promise<unknown>) | null }): void;
+export function registerAutomationProducts(app: any, options: { db: () => any; requireEditor: any; syncStripe: ((product: AutomationProduct, previous?: AutomationProduct) => Promise<unknown>) | null; stock?: import('./stock').Stock }): void;

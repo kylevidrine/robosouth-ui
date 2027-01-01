@@ -102,7 +102,7 @@ export function ShopCartPanel({ cart, items, products, notice, onChange, blockId
               {notice && <p role="alert" className="text-destructive">{notice}</p>}
               {error && <p className="text-destructive">{error}</p>}
               <Button type="button" size="lg" className="h-12 w-full" disabled={starting || !quote || noShipping} onClick={checkout}>{starting ? 'Starting...' : 'Checkout'}</Button>
-              {note && <p className="text-center text-sm text-muted-foreground">{note}</p>}
+              {note && quote?.preorder !== false && <p className="text-center text-sm text-muted-foreground">{note}</p>}
             </div>
           )}
         </DialogContent>

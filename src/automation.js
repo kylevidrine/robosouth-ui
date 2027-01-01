@@ -26,6 +26,10 @@
 // Sets the order this site's products show in; nothing else about a product changes and Stripe is not touched.
 // id is the product's id from the answer above; position is a whole number, 1 shows first. Every other product of this site
 // (not listed, or with no position) goes after all the numbered ones. Send the whole list each time.
+//
+// Only for a site that passes `stock` (see stock.js):
+// POST /api/automation/products/stock  { stock: [{ number, quantity }] }  ->  { products, changed }
+// quantity is a whole number, or null for a product that is not counted (sold as pre-order).
 
 import crypto from 'node:crypto';
 import dns from 'node:dns';
@@ -152,7 +156,7 @@ function checked({ name, description, price }) {
   return { name: trimmed, description: description.trim(), price: Math.round(price * 100) / 100, choices: [], colors: [], active: true, sortOrder: 0 };
 }
 
-export function registerAutomationProducts(app, { db, requireEditor, syncStripe } = {}) {
+export function registerAutomationProducts(app, { db, requireEditor, syncStripe, stock } = {}) {
   if (!app || typeof db !== 'function' || typeof requireEditor !== 'function' || (syncStripe !== null && typeof syncStripe !== 'function')) {
     throw new Error('registerAutomationProducts needs app, db, requireEditor and syncStripe (a function, or null)');
   }
@@ -257,6 +261,25 @@ export function registerAutomationProducts(app, { db, requireEditor, syncStripe 
       if (error instanceof Invalid) return res.status(400).json({ error: error.message });
       console.error('[products] order:', error instanceof Error ? error.message : error);
       res.status(500).json({ error: 'The product order could not be saved. Try again.' });
+    }
+  });
+
+  if (stock) app.post('/api/automation/products/stock', async (req, res) => {
+    if (!ready()) return res.status(503).json({ error: NOT_AVAILABLE });
+    try {
+      if (!(await allowed(req))) return res.status(401).json({ error: 'Not allowed.' });
+      const sent = req.body?.stock;
+      if (!Array.isArray(sent)) throw new Invalid('The stock counts could not be read.');
+      const entries = sent.filter((e) => e?.number).map((e) => ({
+        number: checkedNumber(e.number),
+        // Below zero counts as none; a blank stays blank.
+        quantity: typeof e.quantity === 'number' && Number.isFinite(e.quantity) ? Math.max(0, Math.floor(e.quantity)) : null,
+      }));
+      res.json({ products: entries.length, changed: await stock.save(entries) });
+    } catch (error) {
+      if (error instanceof Invalid) return res.status(400).json({ error: error.message });
+      console.error('[products] stock:', error instanceof Error ? error.message : error);
+      res.status(500).json({ error: 'The stock counts could not be saved. Try again.' });
     }
   });
 

@@ -41,6 +41,8 @@ export interface ProductItem {
   active: boolean;
   // Lower numbers show first in the shop.
   sortOrder: number;
+  // How many are on hand, shown only; missing when the product is not counted.
+  stock?: number | null;
 }
 
 export interface ProductInput {
@@ -166,7 +168,7 @@ export function ProductsEditor({ products, onBack }: { products: ProductsAdapter
                     : <div className="flex size-14 shrink-0 items-center justify-center rounded-md bg-muted text-xs text-muted-foreground">No picture</div>}
                   <div className="min-w-0">
                     <p className="font-medium break-words">{p.name}</p>
-                    <p className="text-sm text-muted-foreground">{p.choices.length ? `From ${money(Math.min(...p.choices.map((c) => c.price)))}` : money(p.price)}{p.colors.length ? ` · ${p.colors.length} colors` : ''}</p>
+                    <p className="text-sm text-muted-foreground">{p.choices.length ? `From ${money(Math.min(...p.choices.map((c) => c.price)))}` : money(p.price)}{p.colors.length ? ` · ${p.colors.length} colors` : ''}{typeof p.stock === 'number' ? ` · ${p.stock} in stock` : ''}</p>
                   </div>
                 </div>
                 <div className="flex flex-wrap items-center gap-3 sm:shrink-0">
