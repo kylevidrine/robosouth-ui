@@ -295,6 +295,7 @@ export function OrdersPage({ orders, onBack, timeZone = 'America/Chicago' }: { o
                       <Badge variant={o.paid ? 'default' : 'destructive'}>{o.paid ? 'Paid' : 'Not paid'}</Badge>
                       {o.paidWith && o.paid && <Badge variant="outline">{o.paidWith}</Badge>}
                       {o.delivery && <Badge variant="outline">{o.delivery}</Badge>}
+                      {(o.canDelete || o.notes.startsWith('Website order')) && <Badge variant="outline">{o.canDelete ? 'By hand' : 'Website'}</Badge>}
                       {o.status && <Badge variant="secondary">{o.status}</Badge>}
                       {o.waitingOn && <Badge variant="outline">Waiting on {o.waitingOn.toLowerCase()}</Badge>}
                     </div>
