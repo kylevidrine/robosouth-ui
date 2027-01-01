@@ -63,7 +63,7 @@ export function createThankYouBlock(Link: LinkComponent, stock?: ThankYouStock):
       const delivery = puck.isEditing ? null : fromAddress('delivery');
       const onHand = stock && !puck.isEditing ? fromAddress('stock') : null;
       // Never saved on this block = the starting wording.
-      const own = (name: keyof ThankYouStock) => (stock ? (saved as ThankYouProps)[name] ?? stock[name] : '');
+      const own = (name: keyof ThankYouStock) => (stock ? (saved as Partial<ThankYouProps>)[name] ?? stock[name] : '');
       const ship = onHand === 'in' ? own('inShipMessage') : onHand === 'mixed' ? own('mixedShipMessage') : shipMessage;
       const pickup = onHand === 'in' ? own('inPickupMessage') : onHand === 'mixed' ? own('mixedPickupMessage') : pickupMessage;
       const messages = puck.isEditing
