@@ -8,6 +8,7 @@
 // Look: the website template's own look (font-header, brand-gold, theme text and card colors), like the other blocks in siteBlocks.tsx.
 import { useEffect, useMemo, useState, type ComponentType } from 'react';
 import type { ComponentConfig } from '@puckeditor/core';
+import type { ThankYouStock } from './ThankYou';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
@@ -54,6 +55,9 @@ export interface ShopAdapter {
   // Given = this site sells on pre-order: the text each Shop block starts with (the owner can change or empty it in the
   // block). Left out = no text unless the owner types some. Only used with delivery.
   preorder?: ShopPreorder;
+  // Given = the Thank you block gets messages for orders taken from stock, starting with this wording. Checkout must then
+  // put stock=in or stock=mixed on the thank-you address.
+  thankYouStock?: ThankYouStock;
   // Starts checkout for one product (with the size or pack and the color the buyer picked, when it has them) and returns the payment page address.
   startCheckout: (productId: string, selection?: ShopSelection) => Promise<string>;
 }

@@ -60,11 +60,12 @@ export function createStock({ db, sell }) {
     }
   }
 
-  // True only when every line is fully covered by a count.
-  async function covers(lines) {
-    if (!lines.length) return false;
+  // 'all' = every product ordered is fully covered by its count, 'some' = at least one is, '' = none.
+  async function coverage(lines) {
+    if (!lines.length) return '';
     const have = await counts();
-    return [...totals(lines)].every(([number, qty]) => number && have.get(number) >= qty);
+    const covered = [...totals(lines)].map(([number, qty]) => Boolean(number) && have.get(number) >= qty);
+    return covered.every(Boolean) ? 'all' : covered.some(Boolean) ? 'some' : '';
   }
 
   // Writes the given counts; a null count stops tracking that product. Products not listed are left alone.
@@ -100,5 +101,5 @@ export function createStock({ db, sell }) {
     }).catch((error) => report(`Stock was not lowered for payment ${paymentId}`, error));
   }
 
-  return { counts, covers, save, sold };
+  return { counts, coverage, save, sold };
 }

@@ -2,7 +2,7 @@
 export interface StockLine { number?: string | null; qty: number }
 export interface Stock {
   counts(): Promise<Map<string, number>>;
-  covers(lines: StockLine[]): Promise<boolean>;
+  coverage(lines: StockLine[]): Promise<'all' | 'some' | ''>;
   save(entries: { number: string; quantity: number | null }[]): Promise<number>;
   sold(paymentId: string, lines: StockLine[]): Promise<void>;
 }

@@ -327,7 +327,7 @@ export function createSiteBlocks({
   components.PointList = pointListBlock;
   components.PriceCards = createPriceCardsBlock(Link, sponsor);
   components.Callout = createCalloutBlock(Link);
-  components.ThankYou = createThankYouBlock(Link);
+  components.ThankYou = createThankYouBlock(Link, shop?.thankYouStock);
   components.BirthdayTicker = createBirthdayTickerBlock(birthdayMessage);
   components.AlertTicker = createAlertTickerBlock(alertMessage, alertSample);
   components.PoweredByAI = poweredByAIBlock;
